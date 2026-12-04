@@ -125,4 +125,4 @@ Code (`framework/`, runners, scripts and figure builders) is released under the 
 
 Please cite the manuscript and this archive (DOI shown on its Zenodo record):
 
-Zhu, Z., Zhao, Y., Li, Z., Zhu, L., Liu, Y., Jin, J., & Zhang, J. (2026). Auditable calibration experiments for geoscientific models with language model agents. Submitted to *Geophysical Research Letters*.
+Zhu, Z., Zhao, Y., Li, Z., Zhu, L., Liu, Y., Jin, J., & Zhang, J. (2026). Auditable calibration experiments for geoscientific models with language model agents.
