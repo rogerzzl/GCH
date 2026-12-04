@@ -1,6 +1,6 @@
 # GCH calibration experiments: code and data
 
-This archive accompanies the manuscript *Auditable Calibration Experiments for Geoscientific Models With Language Model Agents* by Zhanliang Zhu, Yichen Zhao, Ziwei Li, Liujun Zhu, Yuchen Liu, Junliang Jin and Jianyun Zhang, submitted to *Geophysical Research Letters*.
+This archive accompanies the manuscript *Auditable Calibration Experiments for Geoscientific Models With Language Model Agents* by Zhanliang Zhu, Yichen Zhao, Ziwei Li, Liujun Zhu, Yuchen Liu, Junliang Jin and Jianyun Zhang.
 
 The general calibration harness (GCH) separates two steps of model calibration. Language-model agents translate a calibration task into a calibration specification (parameter domains and transformations, constraints, observation mappings, objectives and search settings), together with a model-specific runner when one is needed. GCH checks the specification against two declarations that the engine also reads, a model graph and a validation convention, and executes it with established numerical optimizers. GCH builds on the Knowledge Infrastructure for Scientific Simulation (KISS; Li et al., 2026, https://doi.org/10.48550/arXiv.2605.17856).
 
