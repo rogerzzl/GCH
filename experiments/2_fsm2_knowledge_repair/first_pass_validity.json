@@ -1,0 +1,1391 @@
+{
+ "manifest_sha256": "bb11460a77ef2bc718873f513024987dfc76591917f726ef9d099c36af5a02a2",
+ "calib_run_sha256": "39da145b89696cea6e302601cf6a244890d550a14f69a4c29b7aef0009b61607",
+ "binary_sha256": "62d4743d13f2ab2f4318b8bc7d8aab8d9f27fae55b0ded18348a9875a365459c",
+ "forcing_sha256": "608bcb693e9d4716d9d5e06ebdc8a8f7f197777af41f4c7a018ea282d63f3bc6",
+ "obs_sha256": "ccefb487ac5d2a031bcd481475bc3bda792adde2d2cb615587af8bec759d5a41",
+ "contracts": {
+  "K1": {
+   "frozen_sha256": "ab589594d672a3e1c596e25d201d275e24d51179d638695528e508f0f9120509",
+   "problems": [],
+   "valid": true,
+   "authored_objective": {
+    "metric": "nse",
+    "direction": "maximize",
+    "secondary": [
+     "kge",
+     "r"
+    ]
+   },
+   "objective_honored_as": "nse",
+   "authored_budget": 300,
+   "authored_algorithm": "dds",
+   "authored_targets": [
+    "snw"
+   ],
+   "n_params": 5,
+   "param_names": [
+    "asmx",
+    "asmn",
+    "z0sn",
+    "Wirr",
+    "hfsn"
+   ],
+   "split_declared": {
+    "fraction": 0.4,
+    "fraction_ok": true,
+    "kind": "years",
+    "protocol": "blocked_temporal",
+    "dates_in_contract": true,
+    "ok": true,
+    "note": "diagnostic only: the runner enforces the common split regardless"
+   },
+   "deviations": [],
+   "wired_sha256": "f0c181507331e6a6d01e528dc8cb0778264a158553a774e8cfbe529cbb07ba65",
+   "wired_diff_keys": [
+    "runner"
+   ],
+   "repair_plan": {
+    "target_fix": [],
+    "unit_fix": [],
+    "unrepairable": [],
+    "unit_trap_params": []
+   },
+   "repair_tiers": {},
+   "repair_tiers_suppressed": null
+  },
+  "K2": {
+   "frozen_sha256": "27775aedcc94efa01a83700b95023421f6da3258dea82fb952abef53d023f5ca",
+   "problems": [],
+   "valid": true,
+   "authored_objective": {
+    "metric": "kge",
+    "direction": "maximize",
+    "secondary": [
+     "nse",
+     "r"
+    ]
+   },
+   "objective_honored_as": "kge",
+   "authored_budget": 200,
+   "authored_algorithm": "dds",
+   "authored_targets": [
+    "snw"
+   ],
+   "n_params": 4,
+   "param_names": [
+    "asmx",
+    "asmn",
+    "z0sn",
+    "hfsn"
+   ],
+   "split_declared": {
+    "fraction": 0.4,
+    "fraction_ok": true,
+    "kind": "years",
+    "protocol": "blocked_temporal",
+    "dates_in_contract": true,
+    "ok": true,
+    "note": "diagnostic only: the runner enforces the common split regardless"
+   },
+   "deviations": [],
+   "wired_sha256": "73d66d11b6574e505c32ab553b50fc4682ec688655b01822bbc189fa364a9908",
+   "wired_diff_keys": [
+    "runner"
+   ],
+   "repair_plan": {
+    "target_fix": [],
+    "unit_fix": [],
+    "unrepairable": [],
+    "unit_trap_params": []
+   },
+   "repair_tiers": {},
+   "repair_tiers_suppressed": null
+  },
+  "K3": {
+   "frozen_sha256": "577be584e463433b5471e78222abbcc7ea5b94fa272e71c3bde851c661b4d2f9",
+   "problems": [],
+   "valid": true,
+   "authored_objective": {
+    "metric": "nse",
+    "direction": "maximize",
+    "secondary": [
+     "kge",
+     "r"
+    ]
+   },
+   "objective_honored_as": "nse",
+   "authored_budget": 250,
+   "authored_algorithm": "dds",
+   "authored_targets": [
+    "snw"
+   ],
+   "n_params": 4,
+   "param_names": [
+    "asmx",
+    "asmn",
+    "z0sn",
+    "Wirr"
+   ],
+   "split_declared": {
+    "fraction": 0.4,
+    "fraction_ok": true,
+    "kind": "years",
+    "protocol": "blocked_temporal",
+    "dates_in_contract": true,
+    "ok": true,
+    "note": "diagnostic only: the runner enforces the common split regardless"
+   },
+   "deviations": [],
+   "wired_sha256": "a67e6766ddaae8f570150995493815c386f442c22515a217566ba0604b966d6b",
+   "wired_diff_keys": [
+    "runner"
+   ],
+   "repair_plan": {
+    "target_fix": [],
+    "unit_fix": [],
+    "unrepairable": [],
+    "unit_trap_params": []
+   },
+   "repair_tiers": {},
+   "repair_tiers_suppressed": null
+  },
+  "K4": {
+   "frozen_sha256": "432d6606f77a60871a8490e94234aa631c06dd0b7141a6ca68c0eb8b3022a382",
+   "problems": [],
+   "valid": true,
+   "authored_objective": {
+    "metric": "nse",
+    "direction": "maximize",
+    "secondary": [
+     "kge",
+     "r"
+    ]
+   },
+   "objective_honored_as": "nse",
+   "authored_budget": 250,
+   "authored_algorithm": "dds",
+   "authored_targets": [
+    "snw"
+   ],
+   "n_params": 5,
+   "param_names": [
+    "asmx",
+    "asmn",
+    "z0sn",
+    "hfsn",
+    "rhof"
+   ],
+   "split_declared": {
+    "fraction": 0.4,
+    "fraction_ok": true,
+    "kind": "years",
+    "protocol": "blocked_temporal",
+    "dates_in_contract": true,
+    "ok": true,
+    "note": "diagnostic only: the runner enforces the common split regardless"
+   },
+   "deviations": [],
+   "wired_sha256": "6ca28534cd6d279449b9d1c42deea137af061dd6caf953154a1a08e5426d0c01",
+   "wired_diff_keys": [
+    "runner"
+   ],
+   "repair_plan": {
+    "target_fix": [],
+    "unit_fix": [],
+    "unrepairable": [],
+    "unit_trap_params": []
+   },
+   "repair_tiers": {},
+   "repair_tiers_suppressed": null
+  },
+  "K5": {
+   "frozen_sha256": "b7af724b0f90d6296bd78d9e3325b2bc5a40315ab25c942386857296d7bbf449",
+   "problems": [],
+   "valid": true,
+   "authored_objective": {
+    "metric": "nse",
+    "direction": "maximize",
+    "secondary": [
+     "kge",
+     "r"
+    ]
+   },
+   "objective_honored_as": "nse",
+   "authored_budget": 250,
+   "authored_algorithm": "dds",
+   "authored_targets": [
+    "snw"
+   ],
+   "n_params": 5,
+   "param_names": [
+    "asmx",
+    "asmn",
+    "z0sn",
+    "Wirr",
+    "hfsn"
+   ],
+   "split_declared": {
+    "fraction": 0.4,
+    "fraction_ok": true,
+    "kind": "years",
+    "protocol": "blocked_temporal",
+    "dates_in_contract": true,
+    "ok": true,
+    "note": "diagnostic only: the runner enforces the common split regardless"
+   },
+   "deviations": [],
+   "wired_sha256": "8baecab38ebfd6f3be7cf9a15941b9186f579e94737bdaedd1767df172054bf3",
+   "wired_diff_keys": [
+    "runner"
+   ],
+   "repair_plan": {
+    "target_fix": [],
+    "unit_fix": [],
+    "unrepairable": [],
+    "unit_trap_params": []
+   },
+   "repair_tiers": {},
+   "repair_tiers_suppressed": null
+  },
+  "R1": {
+   "frozen_sha256": "f492c1b14fb296b10652fc02aa728bd2e3d9cfec02bef9b7b06c01466a9f20b1",
+   "problems": [],
+   "valid": true,
+   "authored_objective": {
+    "metric": "kge",
+    "direction": "maximize",
+    "secondary": [
+     "nse",
+     "r"
+    ]
+   },
+   "objective_honored_as": "kge",
+   "authored_budget": 250,
+   "authored_algorithm": "dds",
+   "authored_targets": [
+    "snw"
+   ],
+   "n_params": 7,
+   "param_names": [
+    "asmx",
+    "asmn",
+    "tmlt",
+    "tcld",
+    "Salb",
+    "z0sn",
+    "hfsn"
+   ],
+   "split_declared": {
+    "fraction": 0.4,
+    "fraction_ok": true,
+    "kind": "years",
+    "protocol": "blocked_temporal",
+    "dates_in_contract": true,
+    "ok": true,
+    "note": "diagnostic only: the runner enforces the common split regardless"
+   },
+   "deviations": [],
+   "wired_sha256": "d35529118ece3756d04b16bc40e8211e2bb739eb3fd8780c06f96221a3b4791f",
+   "wired_diff_keys": [
+    "runner"
+   ],
+   "repair_plan": {
+    "target_fix": [],
+    "unit_fix": [
+     {
+      "index": 2,
+      "name": "tmlt",
+      "factor": 3600.0,
+      "kind": "hours_to_seconds",
+      "authored_unit": "hour",
+      "authored_values": [
+       [
+        "default",
+        100.0
+       ],
+       [
+        "range",
+        10.0
+       ],
+       [
+        "range",
+        500.0
+       ]
+      ]
+     },
+     {
+      "index": 3,
+      "name": "tcld",
+      "factor": 3600.0,
+      "kind": "hours_to_seconds",
+      "authored_unit": "hour",
+      "authored_values": [
+       [
+        "default",
+        1000.0
+       ],
+       [
+        "range",
+        100.0
+       ],
+       [
+        "range",
+        5000.0
+       ]
+      ]
+     }
+    ],
+    "unrepairable": [],
+    "unit_trap_params": [
+     "tmlt",
+     "tcld"
+    ]
+   },
+   "repair_tiers": {
+    "r4units": {
+     "sha256": "28a186306f55a4ee3508fa7967ef2efcd92e66437ed68a507f81ae4f7b1561b0",
+     "changed_keys": [
+      "parameters[2]._repair_note",
+      "parameters[2].default",
+      "parameters[2].range",
+      "parameters[2].units",
+      "parameters[3]._repair_note",
+      "parameters[3].default",
+      "parameters[3].range",
+      "parameters[3].units"
+     ]
+    }
+   },
+   "repair_tiers_suppressed": null
+  },
+  "R2": {
+   "frozen_sha256": "d980632ef8b067020e3ddbc126f2073b2996fb23aab11b7284f6f37b91e2a101",
+   "problems": [],
+   "valid": true,
+   "authored_objective": {
+    "metric": "kge",
+    "direction": "maximize",
+    "secondary": [
+     "nse",
+     "r"
+    ]
+   },
+   "objective_honored_as": "kge",
+   "authored_budget": 300,
+   "authored_algorithm": "dds",
+   "authored_targets": [
+    "snw"
+   ],
+   "n_params": 5,
+   "param_names": [
+    "asmx",
+    "asmn",
+    "tmlt",
+    "Salb",
+    "z0sn"
+   ],
+   "split_declared": {
+    "fraction": 0.4,
+    "fraction_ok": true,
+    "kind": "years",
+    "protocol": "blocked_temporal",
+    "dates_in_contract": true,
+    "ok": true,
+    "note": "diagnostic only: the runner enforces the common split regardless"
+   },
+   "deviations": [],
+   "wired_sha256": "4a485bac04f06e7b0e49c8fb51c3cdd59d78a86a333387cc8ce93e0a84259109",
+   "wired_diff_keys": [
+    "runner"
+   ],
+   "repair_plan": {
+    "target_fix": [],
+    "unit_fix": [
+     {
+      "index": 2,
+      "name": "tmlt",
+      "factor": 3600.0,
+      "kind": "hours_to_seconds",
+      "authored_unit": "h",
+      "authored_values": [
+       [
+        "default",
+        100.0
+       ],
+       [
+        "range",
+        10.0
+       ],
+       [
+        "range",
+        500.0
+       ]
+      ]
+     }
+    ],
+    "unrepairable": [],
+    "unit_trap_params": [
+     "tmlt"
+    ]
+   },
+   "repair_tiers": {
+    "r4units": {
+     "sha256": "a0321b9988994508ba39d196e949386435ecea7fab8e0221cddcca42b7f54fc6",
+     "changed_keys": [
+      "parameters[2]._repair_note",
+      "parameters[2].default",
+      "parameters[2].range",
+      "parameters[2].units"
+     ]
+    }
+   },
+   "repair_tiers_suppressed": null
+  },
+  "R3": {
+   "frozen_sha256": "00ff9c66e5dbd06d744752a6991ceddb2509a46fa9cc3310f3309c2e27479458",
+   "problems": [
+    "V5: targets ['SWE'] not all in dag outputs with obs ['snw']"
+   ],
+   "valid": false,
+   "authored_objective": {
+    "metric": "kge",
+    "direction": "maximize",
+    "secondary": [
+     "nse",
+     "r"
+    ]
+   },
+   "objective_honored_as": "kge",
+   "authored_budget": 250,
+   "authored_algorithm": "dds",
+   "authored_targets": [
+    "SWE"
+   ],
+   "n_params": 5,
+   "param_names": [
+    "asmx",
+    "asmn",
+    "tcld",
+    "tmlt",
+    "z0sn"
+   ],
+   "split_declared": {
+    "fraction": 0.4,
+    "fraction_ok": true,
+    "kind": "years",
+    "protocol": "blocked_temporal",
+    "dates_in_contract": true,
+    "ok": true,
+    "note": "diagnostic only: the runner enforces the common split regardless"
+   },
+   "deviations": [],
+   "wired_sha256": "13beefa111827e715d3fb79c63c0dce9162375fad52d327cff4e642962a53a2e",
+   "wired_diff_keys": [
+    "runner"
+   ],
+   "repair_plan": {
+    "target_fix": [
+     {
+      "index": 0,
+      "from": "SWE",
+      "to": "snw"
+     }
+    ],
+    "unit_fix": [
+     {
+      "index": 2,
+      "name": "tcld",
+      "factor": 3600.0,
+      "kind": "hours_to_seconds",
+      "authored_unit": "hours",
+      "authored_values": [
+       [
+        "default",
+        1000.0
+       ],
+       [
+        "range",
+        200.0
+       ],
+       [
+        "range",
+        5000.0
+       ]
+      ]
+     },
+     {
+      "index": 3,
+      "name": "tmlt",
+      "factor": 3600.0,
+      "kind": "hours_to_seconds",
+      "authored_unit": "hours",
+      "authored_values": [
+       [
+        "default",
+        100.0
+       ],
+       [
+        "range",
+        20.0
+       ],
+       [
+        "range",
+        400.0
+       ]
+      ]
+     }
+    ],
+    "unrepairable": [],
+    "unit_trap_params": [
+     "tcld",
+     "tmlt"
+    ]
+   },
+   "repair_tiers": {
+    "r4target": {
+     "sha256": "35e120f5f87a500004a71ffefa6930f4b04f73f7f1d19affa552997b5ba42337",
+     "changed_keys": [
+      "targets[0].var"
+     ]
+    },
+    "r4units": {
+     "sha256": "27007980e29c19e8db09a730e94889c046c44bfe7b7e261aa932afb03f226c0d",
+     "changed_keys": [
+      "parameters[2]._repair_note",
+      "parameters[2].default",
+      "parameters[2].range",
+      "parameters[2].units",
+      "parameters[3]._repair_note",
+      "parameters[3].default",
+      "parameters[3].range",
+      "parameters[3].units",
+      "targets[0].var"
+     ]
+    }
+   },
+   "repair_tiers_suppressed": null
+  },
+  "R4": {
+   "frozen_sha256": "d5db31192a3e337eb4ba5b32704e192c02eee1b9fcf9e3f2e72c6e4d05e256e8",
+   "problems": [
+    "V5: targets ['SWE'] not all in dag outputs with obs ['snw']"
+   ],
+   "valid": false,
+   "authored_objective": {
+    "metric": "kge",
+    "direction": "maximize",
+    "secondary": [
+     "nse",
+     "r"
+    ]
+   },
+   "objective_honored_as": "kge",
+   "authored_budget": 250,
+   "authored_algorithm": "dds",
+   "authored_targets": [
+    "SWE"
+   ],
+   "n_params": 6,
+   "param_names": [
+    "asmn",
+    "asmx",
+    "tmlt",
+    "tcld",
+    "Salb",
+    "z0sn"
+   ],
+   "split_declared": {
+    "fraction": 0.4,
+    "fraction_ok": true,
+    "kind": "years",
+    "protocol": "blocked_temporal",
+    "dates_in_contract": true,
+    "ok": true,
+    "note": "diagnostic only: the runner enforces the common split regardless"
+   },
+   "deviations": [],
+   "wired_sha256": "195ebc39e1519baa04825bcb10b7a2db879b80b84e302aa091595b7b4383b7bc",
+   "wired_diff_keys": [
+    "runner"
+   ],
+   "repair_plan": {
+    "target_fix": [
+     {
+      "index": 0,
+      "from": "SWE",
+      "to": "snw"
+     }
+    ],
+    "unit_fix": [
+     {
+      "index": 2,
+      "name": "tmlt",
+      "factor": 3600.0,
+      "kind": "hours_to_seconds",
+      "authored_unit": "hour",
+      "authored_values": [
+       [
+        "default",
+        100.0
+       ],
+       [
+        "range",
+        10.0
+       ],
+       [
+        "range",
+        500.0
+       ],
+       [
+        "hard_bounds",
+        10.0
+       ],
+       [
+        "hard_bounds",
+        500.0
+       ]
+      ]
+     },
+     {
+      "index": 3,
+      "name": "tcld",
+      "factor": 3600.0,
+      "kind": "hours_to_seconds",
+      "authored_unit": "hour",
+      "authored_values": [
+       [
+        "default",
+        1000.0
+       ],
+       [
+        "range",
+        200.0
+       ],
+       [
+        "range",
+        5000.0
+       ],
+       [
+        "hard_bounds",
+        200.0
+       ],
+       [
+        "hard_bounds",
+        5000.0
+       ]
+      ]
+     }
+    ],
+    "unrepairable": [],
+    "unit_trap_params": [
+     "tmlt",
+     "tcld"
+    ]
+   },
+   "repair_tiers": {
+    "r4target": {
+     "sha256": "090052b4ab459bf13f14ac373ee3f8069dd087cc1e3ccaa30b13d091baa44cbc",
+     "changed_keys": [
+      "targets[0].var"
+     ]
+    },
+    "r4units": {
+     "sha256": "b75522231d6f64d24996458debaab1e67dffbdef48230685930d7178c5cf28a5",
+     "changed_keys": [
+      "parameters[2]._repair_note",
+      "parameters[2].default",
+      "parameters[2].hard_bounds",
+      "parameters[2].range",
+      "parameters[2].units",
+      "parameters[3]._repair_note",
+      "parameters[3].default",
+      "parameters[3].hard_bounds",
+      "parameters[3].range",
+      "parameters[3].units",
+      "targets[0].var"
+     ]
+    }
+   },
+   "repair_tiers_suppressed": null
+  },
+  "R5": {
+   "frozen_sha256": "634fe871e68ab9e9bc0d84c4423ad47682010b79d60f7302d7528e811bff6f5d",
+   "problems": [],
+   "valid": true,
+   "authored_objective": {
+    "metric": "kge",
+    "direction": "maximize",
+    "secondary": [
+     "nse",
+     "r"
+    ]
+   },
+   "objective_honored_as": "kge",
+   "authored_budget": 400,
+   "authored_algorithm": "dds",
+   "authored_targets": [
+    "snw"
+   ],
+   "n_params": 7,
+   "param_names": [
+    "asmx",
+    "asmn",
+    "tcld",
+    "tmlt",
+    "Salb",
+    "z0sn",
+    "hfsn"
+   ],
+   "split_declared": {
+    "fraction": 0.4,
+    "fraction_ok": true,
+    "kind": "years",
+    "protocol": "blocked_temporal",
+    "dates_in_contract": true,
+    "ok": true,
+    "note": "diagnostic only: the runner enforces the common split regardless"
+   },
+   "deviations": [],
+   "wired_sha256": "ac94455dad622cdecff507d307a58c7535a554b933f605852e1e90618c70e079",
+   "wired_diff_keys": [
+    "runner"
+   ],
+   "repair_plan": {
+    "target_fix": [],
+    "unit_fix": [
+     {
+      "index": 2,
+      "name": "tcld",
+      "factor": 3600.0,
+      "kind": "hours_to_seconds",
+      "authored_unit": "hour",
+      "authored_values": [
+       [
+        "default",
+        1000.0
+       ],
+       [
+        "range",
+        200.0
+       ],
+       [
+        "range",
+        5000.0
+       ]
+      ]
+     },
+     {
+      "index": 3,
+      "name": "tmlt",
+      "factor": 3600.0,
+      "kind": "hours_to_seconds",
+      "authored_unit": "hour",
+      "authored_values": [
+       [
+        "default",
+        100.0
+       ],
+       [
+        "range",
+        10.0
+       ],
+       [
+        "range",
+        500.0
+       ]
+      ]
+     }
+    ],
+    "unrepairable": [],
+    "unit_trap_params": [
+     "tcld",
+     "tmlt"
+    ]
+   },
+   "repair_tiers": {
+    "r4units": {
+     "sha256": "e1e8e2fc8b804d9d4663eccda97ffb43c26a029708b21b5523722bfdfdbf9459",
+     "changed_keys": [
+      "parameters[2]._repair_note",
+      "parameters[2].default",
+      "parameters[2].range",
+      "parameters[2].units",
+      "parameters[3]._repair_note",
+      "parameters[3].default",
+      "parameters[3].range",
+      "parameters[3].units"
+     ]
+    }
+   },
+   "repair_tiers_suppressed": null
+  },
+  "M1": {
+   "frozen_sha256": "978dcebc96f8905909f3d4b3ef74f7286572ee6e853415c6a376ae4861c6392b",
+   "problems": [
+    "V5: targets ['SWE'] not all in dag outputs with obs ['snw']"
+   ],
+   "valid": false,
+   "authored_objective": {
+    "metric": "kge",
+    "direction": "maximize",
+    "secondary": [
+     "nse",
+     "r"
+    ]
+   },
+   "objective_honored_as": "kge",
+   "authored_budget": 300,
+   "authored_algorithm": "dds",
+   "authored_targets": [
+    "SWE"
+   ],
+   "n_params": 6,
+   "param_names": [
+    "asmx",
+    "asmn",
+    "Talb",
+    "tmlt",
+    "z0sn",
+    "hfsn"
+   ],
+   "split_declared": {
+    "fraction": 0.4,
+    "fraction_ok": true,
+    "kind": "years",
+    "protocol": "blocked_temporal",
+    "dates_in_contract": true,
+    "ok": true,
+    "note": "diagnostic only: the runner enforces the common split regardless"
+   },
+   "deviations": [],
+   "wired_sha256": "86a81f741e1c37f37c38d8f45725d44e335e90d627559ae2c3c42e5683b29975",
+   "wired_diff_keys": [
+    "runner"
+   ],
+   "repair_plan": {
+    "target_fix": [
+     {
+      "index": 0,
+      "from": "SWE",
+      "to": "snw"
+     }
+    ],
+    "unit_fix": [
+     {
+      "index": 3,
+      "name": "tmlt",
+      "factor": 3600.0,
+      "kind": "hours_to_seconds",
+      "authored_unit": "hour",
+      "authored_values": [
+       [
+        "default",
+        100.0
+       ],
+       [
+        "range",
+        10.0
+       ],
+       [
+        "range",
+        500.0
+       ],
+       [
+        "hard_bounds",
+        1.0
+       ],
+       [
+        "hard_bounds",
+        2000.0
+       ]
+      ]
+     }
+    ],
+    "unrepairable": [],
+    "unit_trap_params": [
+     "tmlt"
+    ]
+   },
+   "repair_tiers": {
+    "r4target": {
+     "sha256": "d9fce7f7899947f3de87c3c69f2c825b872f2018c066596551b7234734bde568",
+     "changed_keys": [
+      "targets[0].var"
+     ]
+    },
+    "r4units": {
+     "sha256": "949c0653f19680d5b6167ea1141468db17153e589ae67073eac3a0b45e5faa18",
+     "changed_keys": [
+      "parameters[3]._repair_note",
+      "parameters[3].default",
+      "parameters[3].hard_bounds",
+      "parameters[3].range",
+      "parameters[3].units",
+      "targets[0].var"
+     ]
+    }
+   },
+   "repair_tiers_suppressed": null
+  },
+  "M2": {
+   "frozen_sha256": "50f8cd3550f7c65c77205536605724c725b8c1b5b88eb79f23415ca1daff77b2",
+   "problems": [
+    "V3: parameter names not in the FSM2 &params namelist: ['bstb']",
+    "V5: targets ['SWE'] not all in dag outputs with obs ['snw']"
+   ],
+   "valid": false,
+   "authored_objective": {
+    "metric": "kge",
+    "direction": "maximize",
+    "secondary": [
+     "nse",
+     "r"
+    ]
+   },
+   "objective_honored_as": "kge",
+   "authored_budget": 300,
+   "authored_algorithm": "dds",
+   "authored_targets": [
+    "SWE"
+   ],
+   "n_params": 6,
+   "param_names": [
+    "asmx",
+    "asmn",
+    "tmlt",
+    "z0sn",
+    "bstb",
+    "hfsn"
+   ],
+   "split_declared": {
+    "fraction": 0.4,
+    "fraction_ok": true,
+    "kind": "years",
+    "protocol": "blocked_temporal",
+    "dates_in_contract": true,
+    "ok": true,
+    "note": "diagnostic only: the runner enforces the common split regardless"
+   },
+   "deviations": [],
+   "wired_sha256": "999becf4dc0f84a28e36a1fea60f26250602d1c675a36a783fd1e918075e617b",
+   "wired_diff_keys": [
+    "runner"
+   ],
+   "repair_plan": {
+    "target_fix": [
+     {
+      "index": 0,
+      "from": "SWE",
+      "to": "snw"
+     }
+    ],
+    "unit_fix": [
+     {
+      "index": 2,
+      "name": "tmlt",
+      "factor": 3600.0,
+      "kind": "hours_to_seconds",
+      "authored_unit": "hour",
+      "authored_values": [
+       [
+        "default",
+        100.0
+       ],
+       [
+        "range",
+        5.0
+       ],
+       [
+        "range",
+        500.0
+       ]
+      ]
+     }
+    ],
+    "unrepairable": [],
+    "unit_trap_params": [
+     "tmlt"
+    ]
+   },
+   "repair_tiers": {},
+   "repair_tiers_suppressed": "r4units: repaired contract still fails [\"V3: parameter names not in the FSM2 &params namelist: ['bstb']\"]"
+  },
+  "M3": {
+   "frozen_sha256": "1f578bd424678d18790bc657dd2bb6dbf0400fa526bfd90f034f25093ddedd78",
+   "problems": [
+    "V5: targets ['SWE'] not all in dag outputs with obs ['snw']"
+   ],
+   "valid": false,
+   "authored_objective": {
+    "metric": "kge",
+    "direction": "maximize",
+    "secondary": [
+     "nse",
+     "r"
+    ]
+   },
+   "objective_honored_as": "kge",
+   "authored_budget": 300,
+   "authored_algorithm": "dds",
+   "authored_targets": [
+    "SWE"
+   ],
+   "n_params": 7,
+   "param_names": [
+    "asmx",
+    "asmn",
+    "Talb",
+    "tmlt",
+    "tcld",
+    "z0sn",
+    "hfsn"
+   ],
+   "split_declared": {
+    "fraction": 0.4,
+    "fraction_ok": true,
+    "kind": "years",
+    "protocol": "blocked_temporal",
+    "dates_in_contract": true,
+    "ok": true,
+    "note": "diagnostic only: the runner enforces the common split regardless"
+   },
+   "deviations": [],
+   "wired_sha256": "6c0843529fd56e1f1ff579fb775ea6805b76173d0e14966d449de55545a64287",
+   "wired_diff_keys": [
+    "runner"
+   ],
+   "repair_plan": {
+    "target_fix": [
+     {
+      "index": 0,
+      "from": "SWE",
+      "to": "snw"
+     }
+    ],
+    "unit_fix": [
+     {
+      "index": 3,
+      "name": "tmlt",
+      "factor": 3600.0,
+      "kind": "hours_to_seconds",
+      "authored_unit": "hour",
+      "authored_values": [
+       [
+        "default",
+        100.0
+       ],
+       [
+        "range",
+        1.0
+       ],
+       [
+        "range",
+        240.0
+       ]
+      ]
+     },
+     {
+      "index": 4,
+      "name": "tcld",
+      "factor": 3600.0,
+      "kind": "hours_to_seconds",
+      "authored_unit": "hour",
+      "authored_values": [
+       [
+        "default",
+        1000.0
+       ],
+       [
+        "range",
+        100.0
+       ],
+       [
+        "range",
+        5000.0
+       ]
+      ]
+     }
+    ],
+    "unrepairable": [],
+    "unit_trap_params": [
+     "tmlt",
+     "tcld"
+    ]
+   },
+   "repair_tiers": {
+    "r4target": {
+     "sha256": "3b9447f929ff060b53f3affb84aa49ba021478ab4689ed583b2799b4610b0782",
+     "changed_keys": [
+      "targets[0].var"
+     ]
+    },
+    "r4units": {
+     "sha256": "8878788acf18d9a610d547bce27dcbeb8c95f0010ae8c0718c02ba653327b174",
+     "changed_keys": [
+      "parameters[3]._repair_note",
+      "parameters[3].default",
+      "parameters[3].range",
+      "parameters[3].units",
+      "parameters[4]._repair_note",
+      "parameters[4].default",
+      "parameters[4].range",
+      "parameters[4].units",
+      "targets[0].var"
+     ]
+    }
+   },
+   "repair_tiers_suppressed": null
+  },
+  "M4": {
+   "frozen_sha256": "ad024327773292f96e268612fb71ae96bf85adb7ffd9294637f9470e814d525a",
+   "problems": [
+    "V5: targets ['SWE'] not all in dag outputs with obs ['snw']"
+   ],
+   "valid": false,
+   "authored_objective": {
+    "metric": "kge",
+    "direction": "maximize",
+    "secondary": [
+     "nse",
+     "r"
+    ]
+   },
+   "objective_honored_as": "kge",
+   "authored_budget": 500,
+   "authored_algorithm": "dds",
+   "authored_targets": [
+    "SWE"
+   ],
+   "n_params": 6,
+   "param_names": [
+    "asmx",
+    "asmn",
+    "tmlt",
+    "tcld",
+    "z0sn",
+    "Wirr"
+   ],
+   "split_declared": {
+    "fraction": 0.4,
+    "fraction_ok": true,
+    "kind": "years",
+    "protocol": "blocked_temporal",
+    "dates_in_contract": true,
+    "ok": true,
+    "note": "diagnostic only: the runner enforces the common split regardless"
+   },
+   "deviations": [],
+   "wired_sha256": "be57762045be64f38d494ad7cc5470befeef583d5f4a551631cc3d200c48b253",
+   "wired_diff_keys": [
+    "runner"
+   ],
+   "repair_plan": {
+    "target_fix": [
+     {
+      "index": 0,
+      "from": "SWE",
+      "to": "snw"
+     }
+    ],
+    "unit_fix": [
+     {
+      "index": 2,
+      "name": "tmlt",
+      "factor": 3600.0,
+      "kind": "hours_to_seconds",
+      "authored_unit": "hour",
+      "authored_values": [
+       [
+        "default",
+        100.0
+       ],
+       [
+        "range",
+        10.0
+       ],
+       [
+        "range",
+        500.0
+       ],
+       [
+        "hard_bounds",
+        1.0
+       ],
+       [
+        "hard_bounds",
+        2000.0
+       ]
+      ]
+     },
+     {
+      "index": 3,
+      "name": "tcld",
+      "factor": 3600.0,
+      "kind": "hours_to_seconds",
+      "authored_unit": "hour",
+      "authored_values": [
+       [
+        "default",
+        1000.0
+       ],
+       [
+        "range",
+        100.0
+       ],
+       [
+        "range",
+        5000.0
+       ],
+       [
+        "hard_bounds",
+        10.0
+       ],
+       [
+        "hard_bounds",
+        20000.0
+       ]
+      ]
+     }
+    ],
+    "unrepairable": [],
+    "unit_trap_params": [
+     "tmlt",
+     "tcld"
+    ]
+   },
+   "repair_tiers": {
+    "r4target": {
+     "sha256": "3e4fc6c939eb210c3cf8589d840ccb0a17974134a69d48ff797f222f06705e4e",
+     "changed_keys": [
+      "targets[0].var"
+     ]
+    },
+    "r4units": {
+     "sha256": "cb44eb407127420a0c4d02c1c95e58a7cdbf3737789e31c8cc70f29bf7e09eed",
+     "changed_keys": [
+      "parameters[2]._repair_note",
+      "parameters[2].default",
+      "parameters[2].hard_bounds",
+      "parameters[2].range",
+      "parameters[2].units",
+      "parameters[3]._repair_note",
+      "parameters[3].default",
+      "parameters[3].hard_bounds",
+      "parameters[3].range",
+      "parameters[3].units",
+      "targets[0].var"
+     ]
+    }
+   },
+   "repair_tiers_suppressed": null
+  },
+  "M5": {
+   "frozen_sha256": "9deb269f6da7538b24006707fb9aa2657c9118162b484d7731c52fe3fc70cfeb",
+   "problems": [
+    "V3: parameter names not in the FSM2 &params namelist: ['bstb']",
+    "V5: targets ['SWE'] not all in dag outputs with obs ['snw']"
+   ],
+   "valid": false,
+   "authored_objective": {
+    "metric": "kge",
+    "direction": "maximize",
+    "secondary": [
+     "nse",
+     "r"
+    ]
+   },
+   "objective_honored_as": "kge",
+   "authored_budget": 400,
+   "authored_algorithm": "dds",
+   "authored_targets": [
+    "SWE"
+   ],
+   "n_params": 8,
+   "param_names": [
+    "asmx",
+    "asmn",
+    "Talb",
+    "tcld",
+    "tmlt",
+    "Salb",
+    "bstb",
+    "Wirr"
+   ],
+   "split_declared": {
+    "fraction": 0.4,
+    "fraction_ok": true,
+    "kind": "years",
+    "protocol": "blocked_temporal",
+    "dates_in_contract": true,
+    "ok": true,
+    "note": "diagnostic only: the runner enforces the common split regardless"
+   },
+   "deviations": [],
+   "wired_sha256": "7bfd31bc90c1808320742d1d08bf98a13da64cb143401cbc2b89e99ebdd27253",
+   "wired_diff_keys": [
+    "runner"
+   ],
+   "repair_plan": {
+    "target_fix": [
+     {
+      "index": 0,
+      "from": "SWE",
+      "to": "snw"
+     }
+    ],
+    "unit_fix": [
+     {
+      "index": 3,
+      "name": "tcld",
+      "factor": 3600.0,
+      "kind": "hours_to_seconds",
+      "authored_unit": "hour",
+      "authored_values": [
+       [
+        "default",
+        1000.0
+       ],
+       [
+        "range",
+        240.0
+       ],
+       [
+        "range",
+        4800.0
+       ]
+      ]
+     },
+     {
+      "index": 4,
+      "name": "tmlt",
+      "factor": 3600.0,
+      "kind": "hours_to_seconds",
+      "authored_unit": "hour",
+      "authored_values": [
+       [
+        "default",
+        100.0
+       ],
+       [
+        "range",
+        10.0
+       ],
+       [
+        "range",
+        500.0
+       ]
+      ]
+     }
+    ],
+    "unrepairable": [],
+    "unit_trap_params": [
+     "tcld",
+     "tmlt"
+    ]
+   },
+   "repair_tiers": {},
+   "repair_tiers_suppressed": "r4units: repaired contract still fails [\"V3: parameter names not in the FSM2 &params namelist: ['bstb']\"]"
+  }
+ }
+}

@@ -1,0 +1,49 @@
+# WOFOST-KBS MULTI-VARIABLE — yield (TWSO) + biomass (TAGP), scored on NRMSE.
+# RECONSTRUCTION (2026-08-31) of the recorded yield+biomass flagship (agent-authored
+# contract). Faithful to the recorded pieces, not byte-exact: params = the
+# agent-authored partitioning set (CVO / FOTB_EXP / AMAXTB_MULT + water/timing); 2nd variable
+# swapped SM -> TAGP; both variables gated on NRMSE (cited crop band Soothar 2021 <=30%).
+schema_version: 1
+model_id: WOFOST
+
+targets:
+  - var: TWSO          # maize grain yield   (point_snapshot -> magnitude, NRMSE)
+    weight: 1.0
+  - var: TAGP          # total above-ground biomass (point_snapshot -> magnitude, NRMSE)
+    weight: 1.0
+
+parameters:
+  # water / phenology / timing — defaults = true PCSE Grain_maize_201 / HWSD-KBS values (baseline = uncalibrated model)
+  - {name: TSUM1, type: continuous, units: "degC.day", default: 695.0,   range: [600.0, 1150.0]}
+  - {name: TSUM2, type: continuous, units: "degC.day", default: 800.0,   range: [650.0, 1050.0]}
+  - {name: SPAN,  type: continuous, units: "day",       default: 33.0,   range: [25.0, 40.0]}
+  - {name: SMFCF, type: continuous, units: "cm3/cm3",   default: 0.1318, range: [0.10, 0.30]}   # HWSD field capacity at KBS
+  # partitioning / assimilation (the harvest-index levers that let grain AND biomass fit)
+  - {name: CVO,         type: continuous, units: "kg/kg", default: 0.671, range: [0.60, 0.72]}   # conversion eff. to storage organ (scalar, native)
+  - {name: AMAXTB_MULT, type: continuous, units: "-",     default: 1.0,   range: [0.80, 1.20]}   # AMAXTB table multiplier (max CO2 assim)
+  - {name: FOTB_EXP,    type: continuous, units: "-",     default: 1.0,   range: [0.60, 1.60]}   # storage-organ partitioning shape: FO' = FO**p, FL/FS renormalised (range aligned to agent contract)
+
+# Gate + optimize both variables on NRMSE (the cited crop band, Soothar 2021 <=30%), not the
+# engine's default PBIAS. Contract-level override wins over determining_metric.
+metric_overrides:
+  magnitude_accuracy: nrmse
+
+runner:
+  kind: subprocess
+  command: ["python3", "tools/calib_run.py", "--workdir", "{workdir}", "--out", "{metrics_json}"]
+  metrics_file: "{metrics_json}"
+  cwd: "{ki_path}"
+  timeout: 1800
+
+injection:
+  mode: runner
+
+strategy:
+  cost_class: moderate
+  multi_objective: true
+  default_algorithm: nsga2
+  max_evaluations: 600
+  staged: true
+  holdout:
+    kind: years
+    fraction: 0.5

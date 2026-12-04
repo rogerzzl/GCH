@@ -1,0 +1,172 @@
+# WIRED COPY of frozen K1_calibration.yaml (sha256 ab589594d672a3e1c596e25d201d275e24d51179d638695528e508f0f9120509): `runner` replaced. Comments dropped; the frozen file is the record.
+template_version: calib-0.1
+model_id: FSM2
+identity:
+  domain: cryosphere
+  binding: FSM2 v2.1.2 (ALBEDO=2,DENSTY=1,CONDCT=1,EXCHNG=1,HYDROL=1,SGRAIN=1,SNFRAC=1,SWPART=0;
+    open point VAI=0)
+injection:
+  mode: runner
+targets:
+- var: snw
+  weight: 1.0
+parameters:
+- name: asmx
+  description: Maximum (fresh) prognostic snow albedo; decay start value under ALBEDO=2
+  type: continuous
+  units: '-'
+  default: 0.85
+  range:
+  - 0.7
+  - 0.92
+  transform: identity
+  transform_family: linear
+  scope: global
+  tie: null
+  activation: always
+  address:
+    kind: namelist
+    file: nlst.txt
+    group: params
+    key: asmx
+  cite: dag.yaml influence edge 'prognostic snow albedo (ALBEDO=2) -> snw' (essery2013_1701_snowmodels,
+    essery2015_fsm10_factorial); default from SKILL.md Key Parameters table
+  confidence: medium
+- name: asmn
+  description: Minimum (melting/aged) prognostic snow albedo; decay floor under ALBEDO=2
+  type: continuous
+  units: '-'
+  default: 0.5
+  range:
+  - 0.3
+  - 0.7
+  transform: identity
+  transform_family: linear
+  scope: global
+  tie: null
+  activation: always
+  address:
+    kind: namelist
+    file: nlst.txt
+    group: params
+    key: asmn
+  cite: dag.yaml influence edge 'prognostic snow albedo (ALBEDO=2) -> snw' (essery2013_1701_snowmodels,
+    essery2015_fsm10_factorial); default from SKILL.md Key Parameters table
+  confidence: medium
+- name: z0sn
+  description: Snow-surface roughness length; scales turbulent exchange (EXCHNG=1)
+    hence sublimation and turbulent melt
+  type: continuous
+  units: m
+  default: 0.001
+  range:
+  - 0.0001
+  - 0.01
+  transform: log
+  transform_family: log
+  scope: global
+  tie: null
+  activation: always
+  address:
+    kind: namelist
+    file: nlst.txt
+    group: params
+    key: z0sn
+  cite: dag.yaml influence edge 'turbulent exchange (EXCHNG=1) -> Melt' (essery2015_fsm10_factorial,
+    gunther2019_fsm_uncertainty_sensitivity); default from dag inputs.parameters
+  confidence: medium
+- name: Wirr
+  description: Irreducible liquid-water content of snow (bucket, HYDROL=1); meltwater
+    retained for refreezing
+  type: continuous
+  units: '-'
+  default: 0.03
+  range:
+  - 0.01
+  - 0.1
+  transform: log
+  transform_family: log
+  scope: global
+  tie: null
+  activation: always
+  address:
+    kind: namelist
+    file: nlst.txt
+    group: params
+    key: Wirr
+  cite: dag.yaml influence edge 'prognostic liquid water content (HYDROL=1/2) -> snw'
+    (essery2013_1701_snowmodels, essery2015_fsm10_factorial); default from dag inputs.parameters
+  confidence: medium
+- name: hfsn
+  description: Snow-cover-fraction depth scale (SNFRAC=1 linear); sets partial-cover
+    exposure and melt-out tail timing
+  type: continuous
+  units: m
+  default: 0.1
+  range:
+  - 0.02
+  - 0.5
+  transform: log
+  transform_family: log
+  scope: global
+  tie: null
+  activation: always
+  address:
+    kind: namelist
+    file: nlst.txt
+    group: params
+    key: hfsn
+  cite: 'SNFRAC=1 structural config (task/SKILL.md); dag inputs.parameters hfsn default
+    0.1 m. Quantitative sensitivity: own prior knowledge (no per-parameter edge in
+    the KI)'
+  confidence: low
+constraints:
+- asmn <= asmx - 0.05
+objective:
+  metric: nse
+  direction: maximize
+  secondary:
+  - kge
+  - r
+strategy:
+  cost_class: cheap
+  default_algorithm: dds
+  algorithm_rationale: 'DDS needs no gradients, respects box bounds, and self-tunes
+    its perturbation to the remaining budget, so it converges well on a cheap low-dimensional
+    snow calibration. 300 proposals ~= 60 per free parameter (5 params) is a standard,
+    ample DDS budget for a ~1 s evaluation (basis: own prior knowledge; the KI states
+    no DDS budget).'
+  max_evaluations: 300
+  holdout:
+    kind: years
+    protocol: blocked_temporal
+    grouping_key: water_year
+    generalization_axis: time
+    fraction: 0.4
+    rationale: 'Fixed evaluation protocol: calibrate on water years 2016-2018 (2015-10-01
+      to 2018-09-30) and hold out water years 2019-2020 (2018-10-01 to 2020-09-30),
+      a contiguous blocked-temporal split (0.4 held out). A daily point SWE series
+      is autocorrelated, so a contiguous forward block (not random days) is the honest
+      test of transfer to unseen years; the holdout window is never seen by the search.'
+    cite: Fixed protocol in the task; schema v2 default for point_time_series is contiguous
+      blocked temporal
+runner:
+  kind: subprocess
+  command:
+  - <home>/geoforge_python_env/bin/python
+  - -S
+  - -I
+  - -B
+  - -c
+  - import sys, runpy; harness, site_dir, script = sys.argv[1], sys.argv[2], sys.argv[3];
+    sys.path.append(site_dir) if site_dir else None; sys.path.insert(0, harness);
+    import _bootstrap; del sys.argv[0:4]; sys.argv.insert(0, script); runpy.run_path(script,
+    run_name="__main__")
+  - <model_server>/agent_calibration_study/FINAL_2026-09-01/tests_minimal/FSM2_confirmatory
+  - <home>/geoforge_python_env/lib/python3.12/site-packages
+  - <model_server>/agent_calibration_study/FINAL_2026-09-01/tests_minimal/FSM2_confirmatory/runner_shim.py
+  - --workdir
+  - '{workdir}'
+  - --out
+  - '{metrics_json}'
+  metrics_file: '{metrics_json}'

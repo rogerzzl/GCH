@@ -1,0 +1,232 @@
+# =============================================================================
+# FSM2 calibration contract — open (VAI=0) mountain snow-pillow site, ~2700 m,
+# western US, hourly forcing, daily observed SWE. Physics config per the task:
+# ALBEDO=2 (prognostic age-decay albedo), DENSTY=1 (age/compaction density),
+# CONDCT=1 (density-dependent conductivity), EXCHNG=1 (stability-corrected
+# turbulent exchange), HYDROL=1 (bucket snow hydrology), SGRAIN=1 (temperature
+# grain growth), SNFRAC=1 (linear snow-cover fraction), SWPART=0 (all diffuse),
+# VAI=0 (open ground, no canopy).
+#
+# WHY THIS SET OF PARAMETERS (all names are &params namelist variables that the
+# dag.yaml `inputs.parameters` block documents as model_input_format "&params
+# namelist", so the runner can inject each by NAME safely):
+#
+# The site is OPEN, so every canopy parameter (svai, kext, cvai, interception/
+# unloading, VAI, vegh, rchz, veg albedo) is inert and NOT calibrated — dag.yaml
+# marks all canopy influence edges "applicability: forested (VAI>0)". At an open
+# point, dag.yaml `influence` ranks the controls of `snw` as: forcing
+# (precip/air-temp/radiation) HIGH, model structure MEDIUM, then the tunable
+# parameter knobs of the active structural schemes. Forcing is FIXED by the task
+# and the FSM2 namelist exposes no precipitation/phase multiplier, so accumulation
+# magnitude is essentially fixed; calibration therefore acts on the ENERGY / MELT
+# and MASS-LOSS side of the SWE curve. I free the four &params knobs that drive
+# those active edges, and stop there to respect schema rule C4 (few free params,
+# avoid equifinality — Gunther et al. 2019 in dag.yaml shows parameters rank
+# BELOW forcing and structure for SWE variance, so a large parameter search would
+# chase equifinal optima):
+#
+#  * asmx (max/fresh snow albedo) and asmn (min/melting snow albedo) — the two
+#    tunable knobs of the ALBEDO=2 prognostic-albedo edge "prognostic snow albedo
+#    (ALBEDO=2) -> snw, MEDIUM" (dag.yaml influence; cites essery2013, essery2015).
+#    They set absorbed shortwave through the season and thus melt-out timing, the
+#    key open-site SWE skill target named in dag.yaml (snw caveat: "melt-out
+#    timing is a key skill target"). SOURCE: dag.yaml influence + parameters;
+#    defaults 0.85 / 0.50 from SKILL.md "Key Parameters and Defaults".
+#  * Wirr (irreducible liquid water content) — the tunable knob of the edge
+#    "prognostic liquid water content (storage/refreezing, HYDROL=1/2) -> snw,
+#    MEDIUM" (dag.yaml; cites essery2013, essery2015). Controls meltwater
+#    retention/refreeze and therefore the shape/timing of ablation. SOURCE:
+#    dag.yaml; default 0.03 from SKILL.md.
+#  * z0sn (snow surface roughness length) — the tunable knob behind the edge
+#    "atmospheric stability adjustment of turbulent exchange (EXCHNG=1) -> Melt,
+#    MEDIUM" (dag.yaml; cites gunther2019, essery2015). Roughness sets the
+#    magnitude of the turbulent (sensible/latent) exchange, hence both turbulent
+#    melt and sublimation mass loss — the only namelist mass-loss lever available
+#    at an open site. SOURCE: dag.yaml; default 0.001 m from SKILL.md.
+#
+# DELIBERATELY EXCLUDED (kept out for identifiability, C4):
+#  - rhof/rhow/rfix (snow density): dag.yaml influence ties prognostic density to
+#    `snd`, NOT `snw` (SWE is a conserved mass, ~invariant to density). SOURCE:
+#    dag.yaml influence edge "prognostic snow density (DENSTY=1/2) -> snd".
+#  - kfix: inactive under CONDCT=1 (density-dependent conductivity is compiled in).
+#  - hfsn (snow-cover-fraction depth scale): only a second-order ablation-phase
+#    modulator; not listed as an snw driver in dag.yaml influence. Left as a
+#    future candidate rather than freed now. SOURCE: dag.yaml influence (absent).
+#
+# RANGE ENDPOINTS:
+#  - asmx [0.75, 0.95]: fresh dry alpine snow albedo bounds. own prior knowledge.
+#  - asmn [0.40, 0.70]: aged/melting/dirty snow albedo bounds. own prior knowledge.
+#  - z0sn [0.0001, 0.01] m: snow aerodynamic roughness spans ~2 orders of
+#    magnitude in the literature (smooth wind-packed to rough melting snow).
+#    own prior knowledge; default 0.001 m is the FSM2 default (SKILL.md).
+#  - Wirr [0.01, 0.10] fraction: irreducible liquid water content of snow
+#    typically 0.02-0.07, up to ~0.1. own prior knowledge; default 0.03 (SKILL.md).
+#
+# UNITS: taken verbatim from dag.yaml inputs.parameters / SKILL.md Key Parameters
+#   table — asmx/asmn dimensionless (-), z0sn metres (m), Wirr dimensionless
+#   fraction (-). SOURCE: dag.yaml, SKILL.md.
+#
+# TRANSFORMS (schema enum identity|log|logit; transform_family = what the search
+#   should really use):
+#  - asmx, asmn: logit — they are physical fractions confined to (0,1); a logit
+#    search keeps proposals inside the physical box and treats the bounded
+#    interval symmetrically. own prior knowledge.
+#  - z0sn: log — spans two orders of magnitude; a multiplicative (log) search is
+#    the natural scale for a roughness length. own prior knowledge.
+#  - Wirr: log — spans one order of magnitude (0.01-0.1); multiplicative search
+#    resolves the small values better than a linear one. own prior knowledge.
+#
+# OBJECTIVE = nse (maximize). For point SWE time series, dag.yaml sets the snw
+#   observability determining_metric to `nse`, and validation_convention.yaml
+#   makes `nse` the headline metric for snw (pass band NSE >= 0). NSE rewards
+#   getting BOTH the seasonal magnitude and the melt-out timing of the daily SWE
+#   series right, which is exactly the open-site skill target. Of the three
+#   allowed metrics, kge and r are demoted to secondary (r ignores bias/variance;
+#   kge is the field's headline for snd/Roff, not snw). SOURCE:
+#   dag.yaml outputs.snw + docs/validation_convention.yaml.
+#
+# OPTIMIZER = dds (fixed for this study; the only optimizer this runner provides).
+#   SOURCE: task instruction + schema.
+# BUDGET max_evaluations = 250 SEARCH proposals. DDS is a greedy single-solution
+#   search that scales its perturbation neighbourhood to the remaining budget; for
+#   4 identifiable parameters and ~1 s model runs, a few hundred proposals give
+#   thorough refinement while respecting that parameters are a lower-order control
+#   than forcing/structure (so more search would mostly chase equifinal optima).
+#   SOURCE: own prior knowledge (DDS budgeting); dag.yaml influence ranking.
+#
+# HOLDOUT: fixed protocol — calibrate on WY2016-2018 (2015-10-01..2018-09-30),
+#   validate on WY2019-2020 (2018-10-01..2020-09-30); blocked temporal split,
+#   fraction 0.4. SOURCE: task FIXED EVALUATION PROTOCOL.
+# =============================================================================
+
+template_version: "calib-0.1"
+model_id: FSM2
+
+identity:
+  domain: cryosphere
+  binding: "FSM2 v2.1.2 open-site point column (ALBEDO=2, DENSTY=1, CONDCT=1, EXCHNG=1, HYDROL=1, SGRAIN=1, SNFRAC=1, SWPART=0, VAI=0)"
+
+injection:
+  mode: runner
+
+targets:
+  - var: snw          # dag.yaml rank-1 output; unit kg m-2 (1:1 with pillow SWE in mm)
+    weight: 1.0
+
+objective:
+  metric: nse
+  direction: maximize
+  secondary: [kge, r]
+
+parameters:
+  - name: asmx
+    description: "Maximum (fresh) snow albedo; sets absorbed shortwave for new snow under prognostic albedo (ALBEDO=2)."
+    type: continuous
+    units: "-"
+    default: 0.85
+    range: [0.75, 0.95]
+    transform: logit
+    transform_family: logit
+    scope: global
+    tie: null
+    activation: always
+    hard_bounds: [0.75, 0.95]
+    cite: "dag.yaml influence edge 'prognostic snow albedo (ALBEDO=2) -> snw' (essery2013_1701_snowmodels, essery2015_fsm10_factorial); default from SKILL.md Key Parameters table"
+    confidence: high
+    address:
+      kind: namelist
+      file: "nlst.txt"
+      group: "params"
+      key: "asmx"
+  - name: asmn
+    description: "Minimum (melting/aged) snow albedo; sets absorbed shortwave for old snow, controlling late-season melt."
+    type: continuous
+    units: "-"
+    default: 0.5
+    range: [0.4, 0.7]
+    transform: logit
+    transform_family: logit
+    scope: global
+    tie: null
+    activation: always
+    hard_bounds: [0.4, 0.7]
+    cite: "dag.yaml influence edge 'prognostic snow albedo (ALBEDO=2) -> snw' (essery2013_1701_snowmodels, essery2015_fsm10_factorial); default from SKILL.md Key Parameters table"
+    confidence: high
+    address:
+      kind: namelist
+      file: "nlst.txt"
+      group: "params"
+      key: "asmn"
+  - name: z0sn
+    description: "Snow surface roughness length; scales stability-corrected turbulent exchange (EXCHNG=1), hence turbulent melt and sublimation mass loss."
+    type: continuous
+    units: "m"
+    default: 0.001
+    range: [0.0001, 0.01]
+    transform: log
+    transform_family: log
+    scope: global
+    tie: null
+    activation: always
+    hard_bounds: [0.0001, 0.01]
+    cite: "dag.yaml influence edge 'atmospheric stability adjustment of turbulent exchange (EXCHNG=1) -> Melt' (gunther2019_fsm_uncertainty_sensitivity, essery2015_fsm10_factorial); default from SKILL.md Key Parameters table"
+    confidence: medium
+    address:
+      kind: namelist
+      file: "nlst.txt"
+      group: "params"
+      key: "z0sn"
+  - name: Wirr
+    description: "Irreducible liquid water content of snow (bucket hydrology, HYDROL=1); controls meltwater retention/refreeze and ablation shape."
+    type: continuous
+    units: "-"
+    default: 0.03
+    range: [0.01, 0.1]
+    transform: log
+    transform_family: log
+    scope: global
+    tie: null
+    activation: always
+    hard_bounds: [0.01, 0.1]
+    cite: "dag.yaml influence edge 'prognostic liquid water content (storage/refreezing, HYDROL=1/2) -> snw' (essery2013_1701_snowmodels, essery2015_fsm10_factorial); default from SKILL.md Key Parameters table"
+    confidence: medium
+    address:
+      kind: namelist
+      file: "nlst.txt"
+      group: "params"
+      key: "Wirr"
+
+# Hard feasibility: melting-snow albedo must sit below fresh-snow albedo, with a
+# small margin to keep the two identifiable. Infeasible vectors cost no model run.
+constraints:
+  - "asmn + 0.02 <= asmx"
+
+runner:
+  kind: subprocess
+  command: ["python", "tools/calib_run.py", "--workdir", "{workdir}", "--out", "{metrics_json}"]
+  metrics_file: "{metrics_json}"
+  timeout: 900
+
+strategy:
+  cost_class: cheap
+  default_algorithm: dds
+  algorithm_rationale: >-
+    DDS is the fixed optimizer; 250 search proposals thoroughly refine a small,
+    identifiable 4-parameter box for a ~1 s model, while avoiding an oversized
+    search that would only chase equifinal optima given that FSM2 SWE is
+    controlled more by forcing/structure than by parameters (dag.yaml influence).
+  max_evaluations: 250
+  holdout:
+    kind: years
+    protocol: blocked_temporal
+    fraction: 0.4
+    grouping_key: water_year
+    generalization_axis: interannual_temporal_transfer
+    rationale: >-
+      Calibrate on water years 2016-2018 (2015-10-01 to 2018-09-30) and validate
+      on the held-out water years 2019-2020 (2018-10-01 to 2020-09-30). Contiguous
+      blocked-temporal split of a single-site point SWE time series (obs_shape
+      point_time_series), the schema default generalization axis for this obs
+      shape; 2 of 5 water years held out = fraction 0.4.
+    cite: "task FIXED EVALUATION PROTOCOL; schema v2 holdout default for point_time_series (blocked temporal)"
+    confidence: high

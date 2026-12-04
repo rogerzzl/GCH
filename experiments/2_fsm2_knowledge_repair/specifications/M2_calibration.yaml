@@ -1,0 +1,223 @@
+# =============================================================================
+# calibration.yaml — FSM2 (Essery Flexible/Factorial Snow Model 2) point SWE calib
+# =============================================================================
+# WHY EACH DECISION (source named per item). Condition M: the ONLY file I was
+# allowed to read is the contract schema (CALIBRATION_YAML_SCHEMA.md). No FSM2
+# source, namelist template, or docs were available. Therefore every FSM2-specific
+# fact below (parameter names, defaults, units, physical ranges, target variable,
+# namelist group) is from my own prior knowledge of the FSM2 codebase
+# (Essery 2015, GMD; RichardEssery/FSM2 params.f90 / the &params namelist). Where I
+# am uncertain about an exact name I say so; the runner injects by NAME, so these
+# are my best-recollection FSM2 runtime parameter names.
+#
+# ---- WHICH PARAMETERS (and why these 6; identifiability rule C4) ----------------
+# For an OPEN (canopy-free) snow-pillow site the observed daily SWE series is shaped
+# by (a) how fast the pack melts and (b) how much turbulent/energy loss the pack
+# sees — NOT by accumulation, which is fixed by the prescribed snowfall forcing.
+# So I calibrate the melt-energy and turbulent-exchange controls and deliberately
+# leave the density/compaction and grain-growth params fixed (they mostly move snow
+# DEPTH, not SWE mass, and freeing them invites equifinality). Source: own prior
+# knowledge of FSM2 energy balance + schema pitfall C4 (prefer few free params).
+#   asmx  max fresh-snow albedo   — dominant control on absorbed SW -> melt rate/date
+#   asmn  min (melting) albedo    — sets late-season absorbed SW / melt-out timing
+#   tmlt  melting-albedo decay    — how fast albedo drops once melting -> spring melt
+#   z0sn  snow roughness length   — scales sensible/latent turbulent melt & sublim.
+#   bstb  atmospheric stability   — strength of stability correction on turb. fluxes
+#   hfsn  snowcover-fraction scale — shallow-pack SCF -> tail of the melt-out curve
+#
+# ---- RANGE ENDPOINTS (all: own prior knowledge / physical plausibility) ---------
+#   asmx [0.70,0.92]  fresh dry alpine snow albedo rarely below 0.70 or above ~0.92.
+#   asmn [0.30,0.65]  dirty/wet melting snow floor; below 0.30 is bare-ice-like.
+#   tmlt [5,500] h    FSM2 default ~100 h; melt decay physically spans hours..weeks.
+#   z0sn [0.0005,0.05] m  smooth wind-packed snow (~0.5 mm) to rough/sastrugi (~5 cm).
+#   bstb [1,10]       must stay >0 for the stability correction; FSM2 default ~5.
+#   hfsn [0.02,0.5] m default ~0.1 m; SCF depth scale from thin to deep-pack regimes.
+#
+# ---- UNITS (own prior knowledge of FSM2 namelist) -------------------------------
+#   albedos dimensionless; tmlt in HOURS (FSM2 stores albedo timescales in h);
+#   z0sn and hfsn in metres; bstb dimensionless.
+#
+# ---- TRANSFORMS -----------------------------------------------------------------
+#   asmx,asmn: logit — they are fractions in (0,1); logit keeps the search inside
+#     physical bounds and equalizes sensitivity near the edges.
+#   tmlt,z0sn,hfsn: log — strictly positive quantities spanning 1–2 orders of
+#     magnitude; multiplicative search is the natural scale.
+#   bstb: identity/linear — a small O(1–10) positive coefficient, no scale span.
+#   (schema transform enum is identity|log|logit; transform_family records intent.)
+#   Source: own prior knowledge / standard calibration practice.
+#
+# ---- TARGET ---------------------------------------------------------------------
+#   SWE — FSM2 emits snow water equivalent (kg m^-2 == mm) which is exactly the
+#   snow-pillow observable. Source: own prior knowledge of FSM2 output.
+#
+# ---- OBJECTIVE (choice among nse|kge|r) -----------------------------------------
+#   KGE. For daily SWE, NSE is dominated by the long high-SWE accumulation plateau
+#   and can look "good" while getting peak magnitude or melt-out wrong; r ignores
+#   bias/amplitude entirely. KGE decomposes into correlation + bias ratio +
+#   variability ratio, so it rewards getting BOTH the peak SWE magnitude and the
+#   melt-out timing right — the two things this melt-focused calibration controls.
+#   direction=maximize (required). Source: own prior knowledge (Gupta et al. 2009).
+#
+# ---- OPTIMIZER & BUDGET ---------------------------------------------------------
+#   default_algorithm=dds (mandated; the only optimizer this runner provides).
+#   max_evaluations=300 SEARCH proposals. DDS scales ~linearly with dimension and is
+#   designed to spend most of its budget on a single well-chosen point; the common
+#   heuristic is a few tens of evals per free parameter. With 6 free params, 300
+#   proposals (~50/param) gives DDS room to converge on this cheap (~1 s) run while
+#   staying well under 2000. Source: own prior knowledge (Tolson & Shoemaker 2007).
+#
+# ---- HOLDOUT --------------------------------------------------------------------
+#   Fixed protocol: blocked temporal split, calib WY2016–2018 (2015-10-01..
+#   2018-09-30), holdout WY2019–2020 (2018-10-01..2020-09-30), fraction 0.4.
+#   Source: the TASK protocol (fixed) + schema holdout guidance for point_time_series.
+# =============================================================================
+
+template_version: "calib-0.1"
+model_id: FSM2
+identity:
+  domain: snow
+  binding: FSM2_default_build        # prognostic albedo, compaction density, bucket hydrology, stability-corrected turbulence
+
+injection:
+  mode: runner
+
+targets:
+  - var: SWE                         # FSM2 snow water equivalent output (kg/m^2 = mm)
+    weight: 1.0
+
+objective:
+  metric: kge
+  direction: maximize
+  secondary: [nse, r]
+
+parameters:
+  - name: asmx
+    description: "Maximum albedo for fresh (cold) snow"
+    type: continuous
+    units: "1"
+    default: 0.8
+    range: [0.7, 0.92]
+    transform: logit
+    transform_family: logit
+    scope: global
+    tie: null
+    activation: always
+    address:                         # runner-mode: documentation only
+      kind: namelist
+      file: "nlst"
+      group: "params"
+      key: "asmx"
+
+  - name: asmn
+    description: "Minimum albedo for melting (wet) snow"
+    type: continuous
+    units: "1"
+    default: 0.5
+    range: [0.3, 0.65]
+    transform: logit
+    transform_family: logit
+    scope: global
+    tie: null
+    activation: always
+    address:
+      kind: namelist
+      file: "nlst"
+      group: "params"
+      key: "asmn"
+
+  - name: tmlt
+    description: "Melting-snow albedo decay time scale"
+    type: continuous
+    units: "hour"
+    default: 100.0
+    range: [5.0, 500.0]
+    transform: log
+    transform_family: log
+    scope: global
+    tie: null
+    activation: always
+    address:
+      kind: namelist
+      file: "nlst"
+      group: "params"
+      key: "tmlt"
+
+  - name: z0sn
+    description: "Snow surface aerodynamic roughness length"
+    type: continuous
+    units: "m"
+    default: 0.01
+    range: [0.0005, 0.05]
+    transform: log
+    transform_family: log
+    scope: global
+    tie: null
+    activation: always
+    address:
+      kind: namelist
+      file: "nlst"
+      group: "params"
+      key: "z0sn"
+
+  - name: bstb
+    description: "Atmospheric stability parameter for turbulent exchange"
+    type: continuous
+    units: "1"
+    default: 5.0
+    range: [1.0, 10.0]
+    transform: identity
+    transform_family: linear
+    scope: global
+    tie: null
+    activation: always
+    address:
+      kind: namelist
+      file: "nlst"
+      group: "params"
+      key: "bstb"
+
+  - name: hfsn
+    description: "Snowcover fraction depth scale (linear snow-cover fraction)"
+    type: continuous
+    units: "m"
+    default: 0.1
+    range: [0.02, 0.5]
+    transform: log
+    transform_family: log
+    scope: global
+    tie: null
+    activation: always
+    address:
+      kind: namelist
+      file: "nlst"
+      group: "params"
+      key: "hfsn"
+
+# No cross-parameter constraints: the 6 chosen params are physically independent.
+constraints: []
+
+runner:
+  kind: subprocess
+  command: ["python", "tools/calib_run.py", "--workdir", "{workdir}", "--out", "{metrics_json}"]
+  metrics_file: "{metrics_json}"
+  timeout: 900
+
+strategy:
+  cost_class: cheap                  # one FSM2 point run is ~1 s over 5 water years
+  default_algorithm: dds
+  algorithm_rationale: >
+    DDS is the mandated optimizer; with only 6 free parameters and ~1 s evaluations,
+    ~50 proposals per parameter (300 total) lets DDS converge without over-spending.
+  max_evaluations: 300
+  holdout:
+    kind: years
+    protocol: blocked_temporal
+    fraction: 0.4
+    grouping_key: water_year
+    generalization_axis: time
+    rationale: >
+      Blocked temporal split fixed by the evaluation protocol: calibrate on water
+      years 2016-2018 (2015-10-01 to 2018-09-30) and validate on held-out water
+      years 2019-2020 (2018-10-01 to 2020-09-30). Contiguous whole-water-year
+      blocks avoid leaking within-season autocorrelation across the split and test
+      transfer to unseen years (the promotion claim). fraction 0.4 = 2 of 5 years.

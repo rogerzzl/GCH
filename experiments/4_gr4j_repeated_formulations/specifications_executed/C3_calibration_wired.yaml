@@ -1,0 +1,150 @@
+# WIRED COPY (v3) of frozen C3_calibration.yaml (sha256 4b2ce0eb658466e1fb22a91189732beca29d350d04f622f2304f16a723a2b35e): only `runner` replaced (sealed_exec). Comments dropped.
+template_version: calib-0.1
+model_id: GR4J___airGR
+identity:
+  domain: hydrology
+  binding: RunModel_GR4J (airGR 1.7.8)
+injection:
+  mode: runner
+targets:
+- var: Qsim
+  weight: 1.0
+objective:
+  metric: nse
+  direction: maximize
+  secondary: []
+parameters:
+- name: X1
+  description: Production (soil-moisture) store capacity
+  type: continuous
+  units: mm
+  default: 350.0
+  range:
+  - 100.0
+  - 1500.0
+  hard_bounds:
+  - 0.01
+  - 21807.0
+  transform: log
+  transform_family: log
+  scope: global
+  tie: null
+  activation: always
+  expected_sensitivity: LOW on routed streamflow, MEDIUM on total runoff volume (dag.yaml
+    influence)
+  cite: dag.yaml inputs.parameters(X1) + influence.edges(X1->Qsim/volume); SKILL.md
+    Model Parameters
+  confidence: high
+  address:
+    kind: api
+    setter: tools/run_gr4j.py --x1
+- name: X2
+  description: Inter-catchment groundwater exchange coefficient (sign sets gain vs
+    loss)
+  type: continuous
+  units: mm/day
+  default: 0.0
+  range:
+  - -5.0
+  - 3.0
+  hard_bounds:
+  - -10904.0
+  - 10904.0
+  transform: identity
+  transform_family: asinh
+  scope: global
+  tie: null
+  activation: always
+  expected_sensitivity: MEDIUM overall; MEDIUM on low-flow/baseflow (dag.yaml influence)
+  cite: dag.yaml inputs.parameters(X2) + influence.edges(X2->low-flow/Qsim); SKILL.md
+  confidence: high
+  address:
+    kind: api
+    setter: tools/run_gr4j.py --x2
+- name: X3
+  description: Nonlinear routing store capacity
+  type: continuous
+  units: mm
+  default: 90.0
+  range:
+  - 20.0
+  - 300.0
+  hard_bounds:
+  - 0.01
+  - 21807.0
+  transform: log
+  transform_family: log
+  scope: global
+  tie: null
+  activation: always
+  expected_sensitivity: HIGH on Qsim; MEDIUM on low-flow/baseflow (dag.yaml influence)
+  cite: dag.yaml inputs.parameters(X3) + influence.edges(X3->Qsim/low-flow); SKILL.md
+  confidence: high
+  address:
+    kind: api
+    setter: tools/run_gr4j.py --x3
+- name: X4
+  description: Unit-hydrograph time constant (UH1 length X4, UH2 length 2*X4)
+  type: continuous
+  units: day
+  default: 1.8
+  range:
+  - 0.5
+  - 5.0
+  hard_bounds:
+  - 0.5
+  - 20.0
+  transform: identity
+  transform_family: linear
+  scope: global
+  tie: null
+  activation: always
+  expected_sensitivity: HIGH on Qsim and on high-flow peak timing (dag.yaml influence)
+  cite: dag.yaml inputs.parameters(X4) + influence.edges(X4->Qsim/high-flow); SKILL.md;
+    dt_011
+  confidence: high
+  address:
+    kind: api
+    setter: tools/run_gr4j.py --x4
+constraints: []
+runner:
+  kind: subprocess
+  command:
+  - <model_server>/agent_calibration_study/FINAL_2026-09-01/tests_minimal/C_gr4j_stability_v3/sealed_exec/sealed_python.sh
+  - <model_server>/agent_calibration_study/FINAL_2026-09-01/tests_minimal/C_gr4j_stability_v3/sealed_exec/calib_run.py
+  - --forcing
+  - <model_server>/agent_calibration_study/FINAL_2026-09-01/tests_minimal/C_gr4j_stability_v3/sealed_exec/L0123001_forcing.csv
+  - --ki
+  - <model_server>/agent_calibration_study/FINAL_2026-09-01/tests_minimal/C_gr4j_stability_v3/sealed_exec/ki
+  - --start
+  - '1990-01-01'
+  - --end
+  - '1999-12-31'
+  - --warmup
+  - '1'
+  - --workdir
+  - '{workdir}'
+  - --out
+  - '{metrics_json}'
+  metrics_file: '{metrics_json}'
+strategy:
+  cost_class: cheap
+  default_algorithm: sceua
+  algorithm_rationale: SCE-UA is the classic robust global optimizer for low-dimensional
+    (4-parameter) conceptual rainfall-runoff calibration under a single scalar objective;
+    DDS targets expensive high-dimensional problems and DREAM's Bayesian sampling
+    is overkill when a point estimate suffices, whereas each GR4J eval here is a cheap
+    sub-second simulation.
+  max_evaluations: 3000
+  holdout:
+    kind: years
+    protocol: blocked_temporal
+    grouping_key: water_year
+    generalization_axis: temporal
+    fraction: 0.3
+    rationale: point_time_series obs => contiguous blocked temporal split-sample;
+      the 1-year warm-up is excluded from both scored windows so neither is an un-spun-up
+      transient.
+    cite: 'docs/s4_calibration.md Verification #3 (split-sample); dag.yaml warm-up
+      caveats'
+    confidence: high

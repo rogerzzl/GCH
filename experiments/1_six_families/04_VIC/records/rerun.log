@@ -1,0 +1,30 @@
+>>> VIC: KDT_CALIB_PROTECT=OUT_DISCHARGE:temporal_pattern_match,OUT_DISCHARGE:magnitude_accuracy
+>>> VIC: budget = agent-declared max_evaluations = 150
+>>> VIC: convention headline_objectives = {"OUT_DISCHARGE": [["nse", 0.5], ["pbias", 15.0]], "OUT_EVAP": [["nse", 0.5], ["pbias", 25.0]]}
+  [calib] runner certification: PASS — reproduced validated nse=0.7571 (ref 0.7571, tol 0.03)
+  [calib] calibratability triage: route=calibrate baseline={'r': 0.8805101575992282, 'nse': 0.7592887883767001, 'kge': 0.6802989140888127, 'pbias': 21.35832994359401} sensitive=True -> structure OK, magnitude off (pattern OK (['temporal_pattern_match']) but magnitude ['magnitude_accuracy'] above tol=0.1 — calibration territory) and parameters are sensitive — calibrate the bias/variance.
+  [calib-staged] budget split (total=150) over rounds [3, 5, 7, 9, 11, 13] -> [9, 15, 21, 28, 34, 43] (sum=150)
+  [calib] algo 'dds' is scalar-only but multi_objective=True -> using nsga2
+  [calib] front-select[protect]: member #9 keeps ['OUT_DISCHARGE:magnitude_accuracy', 'OUT_DISCHARGE:temporal_pattern_match'] admissible (tier A:protected-all-pass); committing as protected knee (not-promotable)
+  [calib-staged] round k=3 active=['binfilt', 'expt_scale', 'lai_scale'] -> completed promotable=False
+  [calib] algo 'dds' is scalar-only but multi_objective=True -> using nsga2
+  [calib] front-select[protect]: member #7 keeps ['OUT_DISCHARGE:magnitude_accuracy', 'OUT_DISCHARGE:temporal_pattern_match'] admissible (tier A:protected-all-pass); committing as protected knee (not-promotable)
+  [calib-staged] round k=5 active=['binfilt', 'expt_scale', 'Dsmax', 'lai_scale', 'rmin_scale'] -> completed promotable=False
+  [calib] algo 'dds' is scalar-only but multi_objective=True -> using nsga2
+  [calib] front-select[protect]: member #19 keeps ['OUT_DISCHARGE:magnitude_accuracy', 'OUT_DISCHARGE:temporal_pattern_match'] admissible (tier A:protected-all-pass); committing as protected knee (not-promotable)
+  [calib-staged] round k=7 active=['binfilt', 'expt_scale', 'Dsmax', 'depth3', 'lai_scale', 'rmin_scale', 'rout_velocity'] -> completed promotable=False
+  [calib] algo 'dds' is scalar-only but multi_objective=True -> using nsga2
+  [calib] front-select[protect]: member #13 keeps ['OUT_DISCHARGE:magnitude_accuracy', 'OUT_DISCHARGE:temporal_pattern_match'] admissible (tier C:protected-within-25%-of-baseline); committing as protected knee (not-promotable)
+  [calib-staged] round k=9 active=['binfilt', 'expt_scale', 'Dsmax', 'depth1', 'depth2', 'depth3', 'lai_scale', 'rmin_scale', 'rout_velocity'] -> completed promotable=False
+  [calib] algo 'dds' is scalar-only but multi_objective=True -> using nsga2
+  [calib] front-select[protect]: INFEASIBLE — no front member keeps ['OUT_DISCHARGE:magnitude_accuracy', 'OUT_DISCHARGE:temporal_pattern_match'] admissible on the held-out split even within 25% of baseline (conflict is fundamental); keeping minimax knee
+  [calib] front-select: no member passed holdout (exhaustive-none-passed); keeping minimax knee #2 (better-balanced than sum-knee, still not promotable)
+  [calib-staged] round k=11 active=['binfilt', 'expt_scale', 'Dsmax', 'Ws', 'depth1', 'depth2', 'depth3', 'lai_scale', 'rmin_scale', 'rout_velocity', 'rout_diffusivity'] -> completed promotable=False
+  [calib] algo 'dds' is scalar-only but multi_objective=True -> using nsga2
+  [calib] front-select[protect]: member #21 keeps ['OUT_DISCHARGE:magnitude_accuracy', 'OUT_DISCHARGE:temporal_pattern_match'] admissible (tier A:protected-all-pass); committing as protected knee (not-promotable)
+  [calib-staged] round k=13 active=['binfilt', 'expt_scale', 'Ds', 'Dsmax', 'Ws', 'depth1', 'depth2', 'depth3', 'lai_scale', 'rmin_scale', 'new_snow_albedo', 'rout_velocity', 'rout_diffusivity'] -> completed promotable=False
+>>> VIC DONE status=completed promotable=False -> <study_workspace>/vic_mv2/rerun_conv_report.json
+    {"objective": "OUT_DISCHARGE:temporal_pattern_match", "holdout_loss": 0.25792558439385926, "ok": true, "baseline_holdout_loss": 0.2612948943772204, "beats_baseline": true}
+    {"objective": "OUT_DISCHARGE:magnitude_accuracy", "holdout_loss": 0.04127266821335634, "ok": true, "baseline_holdout_loss": 0.10782431147238444, "beats_baseline": true}
+    {"objective": "OUT_EVAP:temporal_pattern_match", "holdout_loss": 1.2917762553565029, "ok": false, "baseline_holdout_loss": 0.9540904550924566, "beats_baseline": false}
+    {"objective": "OUT_EVAP:magnitude_accuracy", "holdout_loss": 0.310177237941509, "ok": false, "baseline_holdout_loss": 0.2542397510596652, "beats_baseline": false}

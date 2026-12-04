@@ -1,0 +1,13 @@
+>>> WOFOST: budget = agent-declared max_evaluations = 600
+>>> WOFOST: convention headline_objectives = {"TAGP": [["nrmse", 30.0]], "TWSO": [["nrmse", 30.0]]}
+  [calib] calibratability triage: route=calibrate_caution baseline={'r': None, 'nse': 0.5916383133411993, 'kge': None, 'pbias': -14.86865530457895} sensitive=True -> gate verdict undetermined (magnitude ['magnitude_accuracy'] off but no pattern family is observed-passing — can't confirm structure; don't fire) but params move the metric — proceed cautiously as a probe.
+  [calib-staged] budget split (total=600) over rounds [3, 5, 7] -> [120, 200, 280] (sum=600)
+  [calib] front-select: no member passed holdout (exhaustive-none-passed); keeping minimax knee #7 (better-balanced than sum-knee, still not promotable)
+  [calib-staged] round k=3 active=['TSUM1', 'TSUM2', 'SMFCF'] -> completed promotable=False
+  [calib] front-select: no member passed holdout (exhaustive-none-passed); keeping minimax knee #7 (better-balanced than sum-knee, still not promotable)
+  [calib-staged] round k=5 active=['TSUM1', 'TSUM2', 'SPAN', 'SMFCF', 'AMAXTB_MULT'] -> completed promotable=False
+  [calib] front-select: no member passed holdout (exhaustive-none-passed); keeping minimax knee #11 (better-balanced than sum-knee, still not promotable)
+  [calib-staged] round k=7 active=['TSUM1', 'TSUM2', 'SPAN', 'SMFCF', 'CVO', 'AMAXTB_MULT', 'FOTB_EXP'] -> completed promotable=False
+>>> WOFOST DONE status=completed promotable=False -> <study_workspace>/wofost_recon/rerun_conv_report.json
+    {"objective": "TWSO:magnitude_accuracy", "holdout_loss": 0.5724043939708039, "ok": false, "baseline_holdout_loss": 0.493754069075648, "beats_baseline": false}
+    {"objective": "TAGP:magnitude_accuracy", "holdout_loss": 0.257710608110333, "ok": false, "baseline_holdout_loss": 0.21120921361652786, "beats_baseline": false}

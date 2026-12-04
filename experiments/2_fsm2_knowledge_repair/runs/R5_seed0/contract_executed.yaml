@@ -1,0 +1,212 @@
+# WIRED COPY of frozen R5_calibration.yaml (sha256 634fe871e68ab9e9bc0d84c4423ad47682010b79d60f7302d7528e811bff6f5d): `runner` replaced. Comments dropped; the frozen file is the record.
+template_version: calib-0.1
+model_id: FSM2
+identity:
+  domain: snow
+  binding: FSM2 v2.1.2 point run; ALBEDO2 DENSTY1 CONDCT1 EXCHNG1 HYDROL1 SGRAIN1
+    SNFRAC1 SWPART0, VAI 0 (open)
+targets:
+- var: snw
+  weight: 1.0
+objective:
+  metric: kge
+  direction: maximize
+  secondary:
+  - nse
+  - r
+parameters:
+- name: asmx
+  description: Maximum albedo for fresh snow (upper bound of prognostic albedo)
+  type: continuous
+  units: '1'
+  default: 0.85
+  range:
+  - 0.75
+  - 0.95
+  transform: logit
+  transform_family: logit
+  scope: global
+  tie: null
+  activation: always
+  cite: FSM2_user_guide_FSMuser.tex &params table (default, units, ALBEDO2); range
+    = own prior knowledge
+  confidence: high
+  address:
+    kind: namelist
+    file: nlst.txt
+    group: params
+    key: asmx
+- name: asmn
+  description: Minimum albedo for melting snow (lower bound of prognostic albedo)
+  type: continuous
+  units: '1'
+  default: 0.5
+  range:
+  - 0.4
+  - 0.7
+  transform: logit
+  transform_family: logit
+  scope: global
+  tie: null
+  activation: always
+  cite: FSM2_user_guide_FSMuser.tex &params table (default, units, ALBEDO2); range
+    = own prior knowledge
+  confidence: high
+  address:
+    kind: namelist
+    file: nlst.txt
+    group: params
+    key: asmn
+- name: tcld
+  description: Cold-snow albedo decay time scale (tau_cold in ALBEDO2 update)
+  type: continuous
+  units: hour
+  default: 1000.0
+  range:
+  - 200.0
+  - 5000.0
+  transform: log
+  transform_family: log
+  scope: global
+  tie: null
+  activation: always
+  cite: FSM2_science_guide_FSMsci.tex Table 6 + ALBEDO2 eqs (default, role); range
+    = own prior knowledge
+  confidence: medium
+  address:
+    kind: namelist
+    file: nlst.txt
+    group: params
+    key: tcld
+- name: tmlt
+  description: Melting-snow albedo decay time scale (tau_melt in ALBEDO2 update)
+  type: continuous
+  units: hour
+  default: 100.0
+  range:
+  - 10.0
+  - 500.0
+  transform: log
+  transform_family: log
+  scope: global
+  tie: null
+  activation: always
+  cite: FSM2_science_guide_FSMsci.tex Table 6 + ALBEDO2 eqs (default, role); range
+    = own prior knowledge
+  confidence: medium
+  address:
+    kind: namelist
+    file: nlst.txt
+    group: params
+    key: tmlt
+- name: Salb
+  description: Snowfall mass needed to refresh snow albedo (Sf/Salb term in ALBEDO2)
+  type: continuous
+  units: kg m-2
+  default: 10.0
+  range:
+  - 4.0
+  - 40.0
+  transform: log
+  transform_family: log
+  scope: global
+  tie: null
+  activation: always
+  cite: FSM2_user_guide_FSMuser.tex &params table (default, units, ALBEDO2); range
+    = own prior knowledge
+  confidence: medium
+  address:
+    kind: namelist
+    file: nlst.txt
+    group: params
+    key: Salb
+- name: z0sn
+  description: Snow surface roughness length (sets u_* and aerodynamic conductance)
+  type: continuous
+  units: m
+  default: 0.001
+  range:
+  - 0.0001
+  - 0.01
+  transform: log
+  transform_family: log
+  scope: global
+  tie: null
+  activation: always
+  cite: FSM2_science_guide_FSMsci.tex Table 6 + SRFEBAL open-area eqs (default, role);
+    range = own prior knowledge
+  confidence: medium
+  address:
+    kind: namelist
+    file: nlst.txt
+    group: params
+    key: z0sn
+- name: hfsn
+  description: 'Snow-cover-fraction depth scale (SNFRAC1: f_s = min(h_s/hfsn, 1))'
+  type: continuous
+  units: m
+  default: 0.1
+  range:
+  - 0.02
+  - 0.5
+  transform: log
+  transform_family: log
+  scope: global
+  tie: null
+  activation: always
+  cite: FSM2_science_guide_FSMsci.tex Table 6 + SNFRAC1 eq (default, role); range
+    = own prior knowledge
+  confidence: medium
+  address:
+    kind: namelist
+    file: nlst.txt
+    group: params
+    key: hfsn
+constraints:
+- asmn <= asmx
+injection:
+  mode: runner
+runner:
+  kind: subprocess
+  command:
+  - <home>/geoforge_python_env/bin/python
+  - -S
+  - -I
+  - -B
+  - -c
+  - import sys, runpy; harness, site_dir, script = sys.argv[1], sys.argv[2], sys.argv[3];
+    sys.path.append(site_dir) if site_dir else None; sys.path.insert(0, harness);
+    import _bootstrap; del sys.argv[0:4]; sys.argv.insert(0, script); runpy.run_path(script,
+    run_name="__main__")
+  - <model_server>/agent_calibration_study/FINAL_2026-09-01/tests_minimal/FSM2_confirmatory
+  - <home>/geoforge_python_env/lib/python3.12/site-packages
+  - <model_server>/agent_calibration_study/FINAL_2026-09-01/tests_minimal/FSM2_confirmatory/runner_shim.py
+  - --workdir
+  - '{workdir}'
+  - --out
+  - '{metrics_json}'
+  metrics_file: '{metrics_json}'
+strategy:
+  cost_class: cheap
+  default_algorithm: dds
+  algorithm_rationale: 'DDS is the mandated optimizer; ~1 s runs make it cheap. 400
+    proposals (~57 per free parameter over 7 dimensions) is my own prior knowledge
+    for a thorough single-solution DDS search with diminishing returns beyond, and
+    counts only the optimizer''s proposals.
+
+    '
+  max_evaluations: 400
+  holdout:
+    kind: years
+    protocol: blocked_temporal
+    fraction: 0.4
+    grouping_key: water_year
+    generalization_axis: temporal
+    rationale: 'Fixed protocol: calibrate on water years 2016-2018 (2015-10-01 to
+      2018-09-30) and hold out water years 2019-2020 (2018-10-01 to 2020-09-30). A
+      contiguous temporal block is the right generalization axis for a single-point
+      daily SWE series and guards against year-specific overfitting.
+
+      '
+    cite: Fixed evaluation protocol in the task; schema v2 default for point_time_series
+    confidence: high

@@ -1,0 +1,145 @@
+# WIRED COPY (v3) of frozen C2_calibration.yaml (sha256 9bc453c40f177a5cbb80fb88e47ebbd9a528b03658d5cc903e7e83ee15600ed1): only `runner` replaced (sealed_exec). Comments dropped.
+template_version: calib-0.1
+model_id: GR4J___airGR
+identity:
+  domain: hydrology
+  binding: RunModel_GR4J (airGR 1.7.8, Fortran core frun_GR4J.f90 via rpy2)
+injection:
+  mode: runner
+objective:
+  metric: nse
+  direction: maximize
+  secondary: []
+targets:
+- var: Qsim
+  weight: 1.0
+parameters:
+- name: X1
+  description: Production (soil-moisture) store maximum capacity
+  type: continuous
+  units: mm
+  default: 350.0
+  range:
+  - 100.0
+  - 2500.0
+  hard_bounds:
+  - 0.01
+  - 21807.0
+  transform: log
+  transform_family: log
+  scope: global
+  tie: null
+  activation: always
+  expected_sensitivity: LOW on routed streamflow, MEDIUM on runoff volume (dag.yaml
+    influence)
+  cite: sealed/K_ki/SKILL.md (Model Parameters); sealed/K_ki/dag.yaml (influence.edges)
+  confidence: medium
+- name: X2
+  description: Inter-catchment groundwater exchange coefficient (sign sets gain vs
+    loss)
+  type: continuous
+  units: mm/day
+  default: 0.0
+  range:
+  - -8.0
+  - 5.0
+  hard_bounds:
+  - -10904.0
+  - 10904.0
+  transform: identity
+  transform_family: asinh
+  scope: global
+  tie: null
+  activation: always
+  expected_sensitivity: MEDIUM (low-flow/baseflow and overall Qsim; dag.yaml influence)
+  cite: sealed/K_ki/SKILL.md (Parameter Transformation); sealed/K_ki/dag.yaml
+  confidence: medium
+- name: X3
+  description: Nonlinear routing store maximum (one-day-ahead) capacity
+  type: continuous
+  units: mm
+  default: 90.0
+  range:
+  - 10.0
+  - 500.0
+  hard_bounds:
+  - 0.01
+  - 21807.0
+  transform: log
+  transform_family: log
+  scope: global
+  tie: null
+  activation: always
+  expected_sensitivity: 'HIGH (dag.yaml influence: X3 -> Qsim)'
+  cite: sealed/K_ki/SKILL.md; sealed/K_ki/docs/s4_calibration.md; sealed/K_ki/dag.yaml
+  confidence: medium
+- name: X4
+  description: Unit-hydrograph time base (UH1 length X4, UH2 length 2*X4)
+  type: continuous
+  units: day
+  default: 1.7
+  range:
+  - 0.5
+  - 10.0
+  hard_bounds:
+  - 0.5
+  - 20.0
+  transform: identity
+  transform_family: linear
+  scope: global
+  tie: null
+  activation: always
+  expected_sensitivity: HIGH (most influential; hydrograph timing / peaks; dag.yaml
+    influence)
+  cite: 'sealed/K_ki/SKILL.md; sealed/K_ki/dag.yaml (influence: X4 HIGH)'
+  confidence: high
+constraints: []
+runner:
+  kind: subprocess
+  command:
+  - <model_server>/agent_calibration_study/FINAL_2026-09-01/tests_minimal/C_gr4j_stability_v3/sealed_exec/sealed_python.sh
+  - <model_server>/agent_calibration_study/FINAL_2026-09-01/tests_minimal/C_gr4j_stability_v3/sealed_exec/calib_run.py
+  - --forcing
+  - <model_server>/agent_calibration_study/FINAL_2026-09-01/tests_minimal/C_gr4j_stability_v3/sealed_exec/L0123001_forcing.csv
+  - --ki
+  - <model_server>/agent_calibration_study/FINAL_2026-09-01/tests_minimal/C_gr4j_stability_v3/sealed_exec/ki
+  - --start
+  - '1990-01-01'
+  - --end
+  - '1999-12-31'
+  - --warmup
+  - '1'
+  - --workdir
+  - '{workdir}'
+  - --out
+  - '{metrics_json}'
+  metrics_file: '{metrics_json}'
+strategy:
+  cost_class: cheap
+  default_algorithm: sceua
+  algorithm_rationale: 'Only 4 parameters and sub-second evaluations, so a robust
+    global optimizer is affordable: SCE-UA reliably navigates GR4J''s multimodal transformed
+    response surface where budget-thrifty DDS can stall in a local optimum and MCMC
+    DREAM would spend its budget on a posterior we do not need for a single-scalar
+    point calibration.
+
+    '
+  max_evaluations: 3000
+  holdout:
+    kind: years
+    protocol: blocked_temporal
+    grouping_key: water_year
+    generalization_axis: temporal
+    fraction: 0.3
+    rationale: '~10 yr of record after a >=1 yr warm-up. Hold out a contiguous ~3
+      yr block (30%) and calibrate on the remaining ~7 yr; the warm-up year is excluded
+      from both the calibration and the evaluation window (first 6-12 months are an
+      unphysical store transient). A contiguous temporal block is the honest generalization
+      axis for a single-site daily discharge series and exposes over-fitting that
+      in-sample NSE hides.
+
+      '
+    cite: 'sealed/K_ki/docs/s4_calibration.md (Verification #3 split-sample; CAL-002);
+      sealed/K_ki/dag.yaml (Qsim warm-up caveat, dt_006); own prior knowledge (Klemes-style
+      split-sample test)'
+    confidence: medium

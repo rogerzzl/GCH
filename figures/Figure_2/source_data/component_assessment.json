@@ -1,0 +1,997 @@
+{
+ "six_family": {
+  "01_WOFOST": {
+   "source": "experiments/1_six_families/01_WOFOST/records/rerun_conv_report.json",
+   "declared_allocation": 600,
+   "terminal_backend_evaluations": 280,
+   "terminal_count_is_whole_campaign_cost": false,
+   "rounds": [
+    {
+     "k": 3,
+     "active": [
+      "TSUM1",
+      "TSUM2",
+      "SMFCF"
+     ],
+     "status": "completed",
+     "promotable": false,
+     "holdout_validated": false,
+     "best_loss": [
+      0.19508816367275256,
+      0.2475632147434973
+     ]
+    },
+    {
+     "k": 5,
+     "active": [
+      "TSUM1",
+      "TSUM2",
+      "SPAN",
+      "SMFCF",
+      "AMAXTB_MULT"
+     ],
+     "status": "completed",
+     "promotable": false,
+     "holdout_validated": false,
+     "best_loss": [
+      0.20478287070423204,
+      0.1880389113007944
+     ]
+    },
+    {
+     "k": 7,
+     "active": [
+      "TSUM1",
+      "TSUM2",
+      "SPAN",
+      "SMFCF",
+      "CVO",
+      "AMAXTB_MULT",
+      "FOTB_EXP"
+     ],
+     "status": "completed",
+     "promotable": false,
+     "holdout_validated": false,
+     "best_loss": [
+      0.1425683068919284,
+      0.22592048830320713
+     ]
+    }
+   ],
+   "staged": true,
+   "stopped_early": false,
+   "accepted_components": 0,
+   "total_components": 2,
+   "components": [
+    {
+     "objective": "TWSO:magnitude_accuracy",
+     "calibration_loss": 0.1425683068919284,
+     "holdout_loss": 0.5724043939708039,
+     "ok": false,
+     "band_ceiling": 0.3,
+     "meets_band": false,
+     "baseline_holdout_loss": 0.493754069075648,
+     "beats_baseline": false
+    },
+    {
+     "objective": "TAGP:magnitude_accuracy",
+     "calibration_loss": 0.22592048830320713,
+     "holdout_loss": 0.257710608110333,
+     "ok": false,
+     "band_ceiling": 0.3,
+     "meets_band": true,
+     "baseline_holdout_loss": 0.21120921361652786,
+     "beats_baseline": false
+    }
+   ],
+   "train_metrics": {
+    "TWSO": {
+     "nrmse": 14.25683068919284,
+     "pbias": -6.558219751073247,
+     "nse": 0.8479842242693583
+    },
+    "TAGP": {
+     "nrmse": 22.592048830320714,
+     "pbias": 10.755178984053835,
+     "nse": 0.1763135357545047
+    },
+    "__kdt__": {
+     "applied_params": {
+      "CVO": 0.7034427627016723,
+      "TSUM2": 940.0952859404019,
+      "TSUM1": 750.6170042297565,
+      "SMFCF": 0.12528305005117835,
+      "SPAN": 37.75297023127945,
+      "AMAXTB_MULT": 0.9634583846758011,
+      "FOTB_EXP": 0.6871471244854657
+     },
+     "n_years": 5,
+     "split": "calibration"
+    }
+   },
+   "note": "Validation informs member selection. MODFLOW metrics describe FDCs. Declared allocation and terminal backend count are not physical model-call totals."
+  },
+  "02_HBV": {
+   "source": "experiments/1_six_families/02_HBV/records/rerun_conv_report.json",
+   "declared_allocation": 500,
+   "terminal_backend_evaluations": 520,
+   "terminal_count_is_whole_campaign_cost": false,
+   "rounds": null,
+   "staged": null,
+   "stopped_early": false,
+   "accepted_components": 4,
+   "total_components": 5,
+   "components": [
+    {
+     "objective": "Q:temporal_pattern_match",
+     "calibration_loss": 0.4029959374321772,
+     "holdout_loss": 0.4581557932573197,
+     "ok": true,
+     "baseline_holdout_loss": 0.5742477091889502,
+     "beats_baseline": true
+    },
+    {
+     "objective": "Q:magnitude_accuracy",
+     "calibration_loss": 0.03543995127074684,
+     "holdout_loss": 0.13363307047514789,
+     "ok": true,
+     "band_ceiling": 0.15,
+     "meets_band": true,
+     "baseline_holdout_loss": 0.2857977700336103,
+     "beats_baseline": true
+    },
+    {
+     "objective": "SWE:magnitude_accuracy",
+     "calibration_loss": 0.16715064282716896,
+     "holdout_loss": 0.11428137982532645,
+     "ok": true,
+     "band_ceiling": 0.15,
+     "meets_band": true,
+     "baseline_holdout_loss": 0.12154099008879682,
+     "beats_baseline": true
+    },
+    {
+     "objective": "SWE:temporal_pattern_match",
+     "calibration_loss": 0.11032392202962127,
+     "holdout_loss": 0.10676789010366539,
+     "ok": false,
+     "baseline_holdout_loss": 0.10312930572130896,
+     "beats_baseline": false
+    },
+    {
+     "objective": "SWE:timing_accuracy",
+     "calibration_loss": 0.2733333333333333,
+     "holdout_loss": 0.2533333333333333,
+     "ok": true,
+     "baseline_holdout_loss": 0.2533333333333333,
+     "beats_baseline": true
+    }
+   ],
+   "train_metrics": {
+    "Q": {
+     "nse": 0.5970040625678228,
+     "kge": 0.6489643148358724,
+     "pbias": -3.543995127074684,
+     "rmse": 1.6750032830215136,
+     "r": 0.7739233815101534
+    },
+    "SWE": {
+     "nse": 0.8896760779703787,
+     "kge": 0.7434305939693397,
+     "pbias": -16.715064282716895,
+     "rmse": 60.65827313461039,
+     "r": 0.9680476738979598,
+     "day_bias": 8.2
+    },
+    "scored_split": "calibration",
+    "scored_period": "2006-01-01..2010-12-31",
+    "__kdt__": {
+     "applied_params": {
+      "Imax": 2.903499358009344,
+      "Ce": 0.515727837656768,
+      "Sumax": 158.78004904686054,
+      "Beta": 1.2927659796806577,
+      "Pmax": 2.7292030164651226,
+      "Tlag": 3.619810534595753,
+      "Kf": 0.04229534459963294,
+      "Ks": 0.042803738510052314,
+      "FM": 4.523617522290914,
+      "TT": -0.29311542507903576
+     },
+     "case_id": "OBS:hydat:08NH120+CanSWE:BCE-2C10P",
+     "scored_obs": {
+      "Q": "HYDAT:08NH120 (MOYIE RIVER ABOVE NEGRO CREEK, lat=49.4221 lon=-115.9413) [m3/s->mm/d, area=239.0 km2] <study_workspace>/hbv_mv/stage/obs_08NH120_discharge.csv | split=calibration 2006-01-01..2010-12-31 n=1826",
+      "SWE": "CanSWE:BCE-2C10P (MOYIE MOUNTAIN - PILLOW, 1835.0 m) [mm] <study_workspace>/hbv_mv/stage/obs_BCE-2C10P_swe.csv | split=calibration 2006-01-01..2010-12-31 n=1658"
+     },
+     "injection_mode": "runner",
+     "params_injected_from_env": true,
+     "target_vars": [
+      "Q",
+      "SWE"
+     ],
+     "obs_shape_by_var": {
+      "Q": "point_time_series",
+      "SWE": "point_time_series"
+     },
+     "snow_params_calibrated": [
+      "FM",
+      "TT"
+     ],
+     "snow_params_absent_in_model": [
+      "SFCF",
+      "CWH",
+      "CFR"
+     ],
+     "swe_scale_caveat": "lumped basin-mean Sp vs high-elevation point pillow BCE-2C10P at 1835.0 m \u2014 magnitude low-bias expected",
+     "area_km2": 239.0,
+     "n_paired_Q": 1826,
+     "n_paired_SWE": 1658,
+     "wallclock_s": 1.65
+    }
+   },
+   "note": "Validation informs member selection. MODFLOW metrics describe FDCs. Declared allocation and terminal backend count are not physical model-call totals."
+  },
+  "03_SUMMA": {
+   "source": "experiments/1_six_families/03_SUMMA/records/rerun_conv_report.json",
+   "declared_allocation": 240,
+   "terminal_backend_evaluations": 240,
+   "terminal_count_is_whole_campaign_cost": false,
+   "rounds": null,
+   "staged": null,
+   "stopped_early": false,
+   "accepted_components": 3,
+   "total_components": 4,
+   "components": [
+    {
+     "objective": "scalarTotalRunoff:temporal_pattern_match",
+     "calibration_loss": 0.41877813235161665,
+     "holdout_loss": 0.36021268091332037,
+     "ok": false,
+     "baseline_holdout_loss": 0.3533126086732127,
+     "beats_baseline": false
+    },
+    {
+     "objective": "scalarTotalRunoff:magnitude_accuracy",
+     "calibration_loss": 0.03464030899175608,
+     "holdout_loss": 0.02823569268864514,
+     "ok": true,
+     "band_ceiling": 0.15,
+     "meets_band": true,
+     "baseline_holdout_loss": 0.05363497078939775,
+     "beats_baseline": true
+    },
+    {
+     "objective": "scalarSWE:temporal_pattern_match",
+     "calibration_loss": 0.11614207118222764,
+     "holdout_loss": 0.20113925293978174,
+     "ok": true,
+     "baseline_holdout_loss": 0.23320159415879638,
+     "beats_baseline": true
+    },
+    {
+     "objective": "scalarSWE:magnitude_accuracy",
+     "calibration_loss": 0.011724468423657536,
+     "holdout_loss": 0.11286022096954679,
+     "ok": true,
+     "band_ceiling": 0.15,
+     "meets_band": true,
+     "baseline_holdout_loss": 0.18803585661972602,
+     "beats_baseline": true
+    }
+   ],
+   "train_metrics": {
+    "scalarTotalRunoff": {
+     "nse": 0.5812218676483834,
+     "kge": 0.7905349085532961,
+     "pbias": 3.464030899175608,
+     "r": 0.8087757514597497,
+     "rmse": 4.723255999503827
+    },
+    "scalarSWE": {
+     "nse": 0.8838579288177724,
+     "kge": 0.893164642899043,
+     "pbias": -1.1724468423657537,
+     "r": 0.9406314711915698,
+     "rmse": 62.23719046020471
+    },
+    "__kdt__": {
+     "applied_params": {
+      "albedoDecayRate": 916298.0353055234,
+      "albedoMaxNearIR": 0.6944756347862248,
+      "albedoMaxVisible": 0.9094374602512758,
+      "aquiferScaleFactor": 0.7975379345444729,
+      "critSoilTranspire": 0.31479116335817303,
+      "densScalGrowth": 0.0734187137142298,
+      "densScalOvrbdn": 0.031102634843095618,
+      "frozenPrecipMultip": 0.9396029914561446,
+      "k_soil": 6.732587947253185e-06,
+      "mw_exp": 2.3623859920620442,
+      "qSurfScale": 78.6185429951293,
+      "rootingDepth": 0.46768263420639644,
+      "routingGammaScale": 20382.640631205275,
+      "routingGammaShape": 2.8574735703127487,
+      "snowfrz_scale": 26.32226143594496,
+      "tempCritRain": 273.7021173853007,
+      "theta_sat": 0.42412331404359227,
+      "vGn_alpha": -1.4649055241844824,
+      "vGn_n": 1.5514170404985683
+     },
+     "case_id": "OBS:hydat",
+     "split": "calibration",
+     "scored_obs": {
+      "scalarTotalRunoff": "HYDAT:08NH120 MOYIE RIVER ABOVE NEGRO CREEK | <data_store>/Hydat_sqlite3_20260116/Hydat.sqlite3:DLY_FLOWS | split=calibration 2006-01-01..2010-12-31 n=1826",
+      "scalarSWE": "CanSWE:BCE-2C10P MOYIE MOUNTAIN - PILLOW | <data_store>/\u6570\u636e/CanSWE/CanSWE-CanEEN_1928-2024_v7.nc:snw | split=calibration 2006-01-01..2010-12-31 n=1658"
+     },
+     "targets": [
+      "scalarTotalRunoff",
+      "scalarSWE"
+     ],
+     "scored_series": {
+      "scalarTotalRunoff": "averageRoutedRunoff x basin area (m3 s-1, daily mean)",
+      "scalarSWE": "scalarSWE HRU idx 2 (elev nearest 1940 m, kg m-2, daily mean)"
+     },
+     "n_paired_days": {
+      "scalarTotalRunoff": 1826,
+      "scalarSWE": 1658
+     },
+     "station": {
+      "station_number": "08NH120",
+      "station_name": "MOYIE RIVER ABOVE NEGRO CREEK",
+      "latitude": 49.422149658203125,
+      "longitude": -115.94129180908205,
+      "drainage_area_km2": 239.0
+     },
+     "swe_station": {
+      "station_id": "BCE-2C10P",
+      "station_name": "MOYIE MOUNTAIN - PILLOW",
+      "latitude": 49.25149917602539,
+      "longitude": -115.7739028930664,
+      "elevation_m": 1835.0
+     },
+     "basin_area_m2": 239000000.0,
+     "obs_stats": {
+      "scalarTotalRunoff": {
+       "start": "2006-01-01",
+       "end": "2010-12-31",
+       "n": 1826,
+       "mean": 3.8192371345672917,
+       "min": 0.11900000274181366,
+       "max": 67.0999984741211,
+       "std": 7.298766785273662,
+       "sum": 6973.927007719874
+      },
+      "scalarSWE": {
+       "start": "2006-01-01",
+       "end": "2010-12-31",
+       "n": 1658,
+       "mean": 161.3965621230398,
+       "min": 0.0,
+       "max": 552.0,
+       "std": 182.62288360951732,
+       "sum": 267595.5
+      }
+     },
+     "summa_normal_termination": true
+    }
+   },
+   "note": "Validation informs member selection. MODFLOW metrics describe FDCs. Declared allocation and terminal backend count are not physical model-call totals."
+  },
+  "04_VIC": {
+   "source": "experiments/1_six_families/04_VIC/records/rerun_conv_report.json",
+   "declared_allocation": 150,
+   "terminal_backend_evaluations": 80,
+   "terminal_count_is_whole_campaign_cost": false,
+   "rounds": [
+    {
+     "k": 3,
+     "active": [
+      "binfilt",
+      "expt_scale",
+      "lai_scale"
+     ],
+     "status": "completed",
+     "promotable": false,
+     "holdout_validated": false,
+     "best_loss": [
+      0.23571354237932962,
+      0.18054524466126165,
+      0.8527774565376744,
+      0.2929979075010594
+     ]
+    },
+    {
+     "k": 5,
+     "active": [
+      "binfilt",
+      "expt_scale",
+      "Dsmax",
+      "lai_scale",
+      "rmin_scale"
+     ],
+     "status": "completed",
+     "promotable": false,
+     "holdout_validated": false,
+     "best_loss": [
+      0.2320045952269827,
+      0.0036492658225721593,
+      0.9176807610726274,
+      0.304873003645304
+     ]
+    },
+    {
+     "k": 7,
+     "active": [
+      "binfilt",
+      "expt_scale",
+      "Dsmax",
+      "depth3",
+      "lai_scale",
+      "rmin_scale",
+      "rout_velocity"
+     ],
+     "status": "completed",
+     "promotable": false,
+     "holdout_validated": false,
+     "best_loss": [
+      0.1948425734123067,
+      0.006042483156787713,
+      1.7118615208962618,
+      0.47711272778725183
+     ]
+    },
+    {
+     "k": 9,
+     "active": [
+      "binfilt",
+      "expt_scale",
+      "Dsmax",
+      "depth1",
+      "depth2",
+      "depth3",
+      "lai_scale",
+      "rmin_scale",
+      "rout_velocity"
+     ],
+     "status": "completed",
+     "promotable": false,
+     "holdout_validated": false,
+     "best_loss": [
+      0.21685791235857632,
+      0.25674363483263507,
+      0.8430301499076224,
+      0.2879234839627367
+     ]
+    },
+    {
+     "k": 11,
+     "active": [
+      "binfilt",
+      "expt_scale",
+      "Dsmax",
+      "Ws",
+      "depth1",
+      "depth2",
+      "depth3",
+      "lai_scale",
+      "rmin_scale",
+      "rout_velocity",
+      "rout_diffusivity"
+     ],
+     "status": "completed",
+     "promotable": false,
+     "holdout_validated": false,
+     "best_loss": [
+      0.22888379588152463,
+      0.25694932747262333,
+      0.45966634496804026,
+      0.14814782438822718
+     ]
+    },
+    {
+     "k": 13,
+     "active": [
+      "binfilt",
+      "expt_scale",
+      "Ds",
+      "Dsmax",
+      "Ws",
+      "depth1",
+      "depth2",
+      "depth3",
+      "lai_scale",
+      "rmin_scale",
+      "new_snow_albedo",
+      "rout_velocity",
+      "rout_diffusivity"
+     ],
+     "status": "completed",
+     "promotable": false,
+     "holdout_validated": false,
+     "best_loss": [
+      0.15221786603443888,
+      0.004043003321174496,
+      1.3183181515219538,
+      0.36442279721525134
+     ]
+    }
+   ],
+   "staged": true,
+   "stopped_early": false,
+   "accepted_components": 2,
+   "total_components": 4,
+   "components": [
+    {
+     "objective": "OUT_DISCHARGE:temporal_pattern_match",
+     "calibration_loss": 0.15221786603443888,
+     "holdout_loss": 0.25792558439385926,
+     "ok": true,
+     "band_ceiling": 0.5,
+     "meets_band": true,
+     "baseline_holdout_loss": 0.2612948943772204,
+     "beats_baseline": true
+    },
+    {
+     "objective": "OUT_DISCHARGE:magnitude_accuracy",
+     "calibration_loss": 0.004043003321174496,
+     "holdout_loss": 0.04127266821335634,
+     "ok": true,
+     "baseline_holdout_loss": 0.10782431147238444,
+     "beats_baseline": true
+    },
+    {
+     "objective": "OUT_EVAP:temporal_pattern_match",
+     "calibration_loss": 1.3183181515219538,
+     "holdout_loss": 1.2917762553565029,
+     "ok": false,
+     "band_ceiling": 0.5,
+     "meets_band": false,
+     "baseline_holdout_loss": 0.9540904550924566,
+     "beats_baseline": false
+    },
+    {
+     "objective": "OUT_EVAP:magnitude_accuracy",
+     "calibration_loss": 0.36442279721525134,
+     "holdout_loss": 0.310177237941509,
+     "ok": false,
+     "mag_backstop_loss": 0.3102,
+     "mag_backstop": 0.3,
+     "baseline_holdout_loss": 0.2542397510596652,
+     "beats_baseline": false
+    }
+   ],
+   "train_metrics": {
+    "nse": 0.8477821339655611,
+    "kge": 0.910662501845876,
+    "pbias": 0.4043003321174496,
+    "r": 0.9214619572224446,
+    "rmse": 140.02678834042013,
+    "OUT_DISCHARGE": {
+     "nse": 0.8477821339655611,
+     "kge": 0.910662501845876,
+     "pbias": 0.4043003321174496,
+     "r": 0.9214619572224446,
+     "rmse": 140.02678834042013
+    },
+    "OUT_EVAP": {
+     "nse": -0.31831815152195375,
+     "kge": 0.1966667436206817,
+     "pbias": 36.44227972152513,
+     "r": 0.935159896400646,
+     "rmse": 0.8605169494870976
+    },
+    "__kdt__": {
+     "applied_params": {
+      "snow_alb_accum_a": 0.94,
+      "snow_alb_thaw_a": 0.82,
+      "binfilt": 0.352607658983,
+      "expt_scale": 0.7504210786119033,
+      "Ds": 0.287814839204,
+      "Dsmax": 0.140378279015,
+      "Ws": 0.504616406649,
+      "depth1": 0.0687533122437,
+      "depth2": 0.586475629535,
+      "depth3": 2.09920810464,
+      "lai_scale": 1.271717269488,
+      "rmin_scale": 0.8219625607759999,
+      "new_snow_albedo": 0.767459196375,
+      "rout_velocity": 1.88335937825,
+      "rout_diffusivity": 2784.80995631
+     },
+     "case_id": "SITE:xixian",
+     "scored_obs": "OUT_DISCHARGE: CNGF (china_water_level) \u6dee\u6cb3txt station 50225601 \u606f\u53bf (Q, m3 s-1) @ <data_store>/china_water_level/\u6dee\u6cb3txt/\u606f\u53bf.txt :: routed station XX cell(col=7,row=4) @ 114.73E,32.34N | OUT_EVAP: GLEAM v4.2a monthly actual evaporation (basin-mean, mm/day) @ <study_workspace>/vic_mv2/ki/calib/gleam_xixian_monthly.csv (24 months) :: split=calibration 2007-01-01..2008-12-31 n_q=731 n_et=24",
+     "obs_resolved": {
+      "case_id": "SITE:xixian",
+      "station_code": 50225601,
+      "station_name": "\u606f\u53bf",
+      "obs_file": "<data_store>/china_water_level/\u6dee\u6cb3txt/\u606f\u53bf.txt",
+      "dataset": "CNGF (china_water_level) \u6dee\u6cb3txt",
+      "variable": "Q",
+      "units": "m3 s-1",
+      "gauge_lon": 114.73,
+      "gauge_lat": 32.34,
+      "split": "calibration",
+      "score_period": [
+       "2007-01-01",
+       "2008-12-31"
+      ],
+      "n_obs_days": 731
+     },
+     "et_resolved": {
+      "dataset": "GLEAM v4.2a monthly actual evaporation (basin-mean, mm/day)",
+      "source_csv": "<study_workspace>/vic_mv2/ki/calib/gleam_xixian_monthly.csv",
+      "variable": "OUT_EVAP",
+      "units": "mm day-1",
+      "n_months": 24,
+      "et_mean_mm_day": 1.576791944835205
+     },
+     "split": "calibration",
+     "score_period": [
+      "2007-01-01",
+      "2008-12-31"
+     ],
+     "sim_period": [
+      "2005-01-01",
+      "2010-12-31"
+     ],
+     "n_paired_days": 731,
+     "n_et_months": 24,
+     "n_cells": 28,
+     "run_health": {
+      "n_cells": 28,
+      "n_cells_expected": 28,
+      "flux_records": 2191,
+      "flux_records_expected": 2191,
+      "routed_days": 2191,
+      "routed_days_expected": 2191,
+      "paired_days": 731,
+      "paired_days_expected": 731,
+      "et_months": 24,
+      "et_months_expected": 24,
+      "routed_station_id": "XX",
+      "obs_envelope_verified": true,
+      "et_envelope_verified": true
+     },
+     "wallclock_s": 7.7
+    }
+   },
+   "note": "Validation informs member selection. MODFLOW metrics describe FDCs. Declared allocation and terminal backend count are not physical model-call totals."
+  },
+  "05_MODFLOW6": {
+   "source": "experiments/1_six_families/05_MODFLOW6/records/rerun_conv_report.json",
+   "declared_allocation": 200,
+   "terminal_backend_evaluations": 200,
+   "terminal_count_is_whole_campaign_cost": false,
+   "rounds": null,
+   "staged": null,
+   "stopped_early": false,
+   "accepted_components": 4,
+   "total_components": 4,
+   "components": [
+    {
+     "objective": "streamflow:temporal_pattern_match",
+     "calibration_loss": 0.12158931433211373,
+     "holdout_loss": 0.12253505753777993,
+     "ok": true,
+     "band_ceiling": 0.5,
+     "meets_band": true,
+     "baseline_holdout_loss": 0.1378634381417303,
+     "beats_baseline": true
+    },
+    {
+     "objective": "streamflow:magnitude_accuracy",
+     "calibration_loss": 0.07615992113334585,
+     "holdout_loss": 0.04091369428853389,
+     "ok": true,
+     "band_ceiling": 0.15,
+     "meets_band": true,
+     "baseline_holdout_loss": 0.34199774536554983,
+     "beats_baseline": true
+    },
+    {
+     "objective": "baseflow:temporal_pattern_match",
+     "calibration_loss": 0.21912095833671152,
+     "holdout_loss": 0.2745092558574971,
+     "ok": true,
+     "band_ceiling": 0.5,
+     "meets_band": true,
+     "baseline_holdout_loss": 0.3886120007757572,
+     "beats_baseline": true
+    },
+    {
+     "objective": "baseflow:magnitude_accuracy",
+     "calibration_loss": 0.012877289678383945,
+     "holdout_loss": 0.12034518001002548,
+     "ok": true,
+     "band_ceiling": 0.15,
+     "meets_band": true,
+     "baseline_holdout_loss": 0.5614353069275911,
+     "beats_baseline": true
+    }
+   ],
+   "train_metrics": {
+    "streamflow": {
+     "nse": 0.8784106856678863,
+     "pbias": -7.615992113334585,
+     "kge": 0.7025223809104695,
+     "r": 0.9740753000107537,
+     "lognse": 0.8412857664676769,
+     "sim_mean_m3s": 0.36739
+    },
+    "baseflow": {
+     "nse": 0.7808790416632885,
+     "pbias": 1.2877289678383945,
+     "kge": 0.6754409817317778,
+     "r": 0.9115743627023735,
+     "lognse": 0.7267361607999776,
+     "sim_mean_m3s": 0.24744
+    },
+    "scored_split": "calibration",
+    "n_obs_days": 13312,
+    "run_health": {
+     "normal_termination": true,
+     "convergence_failures": 0,
+     "hds_bytes": 18895044,
+     "sfr_bud_bytes": 18219936
+    },
+    "__kdt__": {
+     "applied_params": {
+      "k_low_mult": 0.21715891169304116,
+      "k_high_mult": 1.6343535931313495,
+      "rch_mult": 0.768695842298689,
+      "sfr_kmult": 0.5945231056853968
+     },
+     "applied_detail": {
+      "k_zone_values_m_per_d": [
+       0.001086,
+       0.002172,
+       0.004343,
+       0.006515,
+       0.163435,
+       0.326871,
+       0.490306
+      ]
+     },
+     "case_id": "USGS:10343500",
+     "scored_obs": "USGS:10343500 (SAGEHEN C NR TRUCKEE CA, 39.43155,-120.23795) | streamflow+baseflow flow-duration curves (19 exceedance %) | split=calibration n_obs_days=13312 | obs mean total 0.3576 baseflow 0.2140 m3/s | NWIS dv 00060 + Lyne-Hollick BFI",
+     "injection_mode": "runner",
+     "params_injected_from_env": true,
+     "target_vars": [
+      "streamflow",
+      "baseflow"
+     ],
+     "obs_shape_by_var": {
+      "streamflow": "flow_duration_curve",
+      "baseflow": "flow_duration_curve"
+     },
+     "head_diagnostic": {
+      "n_stream_cells": 213,
+      "depth_to_water_near_stream_m": {
+       "mean": 3.191,
+       "min": -1.631,
+       "max": 102.735
+      },
+      "water_table_elev_m": {
+       "min": 1925.0,
+       "max": 2647.95
+      },
+      "note": "diagnostic only; no NWIS head obs exist for Sagehen"
+     },
+     "sim_streamflow_fdc": [
+      2.04685,
+      1.64524,
+      1.32908,
+      1.01808,
+      0.81991,
+      0.73199,
+      0.45218,
+      0.15854,
+      0.14292,
+      0.13426,
+      0.12896,
+      0.126,
+      0.12389,
+      0.12142,
+      0.11939,
+      0.11821,
+      0.11718,
+      0.11645,
+      0.11623
+     ],
+     "sim_baseflow_fdc": [
+      0.8297,
+      0.82035,
+      0.76607,
+      0.70412,
+      0.58795,
+      0.40732,
+      0.1921,
+      0.14544,
+      0.13901,
+      0.13109,
+      0.12677,
+      0.12421,
+      0.12203,
+      0.1209,
+      0.11899,
+      0.11791,
+      0.117,
+      0.11645,
+      0.11623
+     ],
+     "obs_streamflow_fdc": [
+      2.97326,
+      2.35029,
+      1.50079,
+      0.93445,
+      0.65129,
+      0.45307,
+      0.3398,
+      0.25202,
+      0.1699,
+      0.13026,
+      0.1076,
+      0.09061,
+      0.08212,
+      0.07362,
+      0.06513,
+      0.05663,
+      0.04814,
+      0.03964,
+      0.03681
+     ],
+     "obs_baseflow_fdc": [
+      1.4192,
+      1.21207,
+      0.79196,
+      0.49719,
+      0.3565,
+      0.27199,
+      0.21169,
+      0.17443,
+      0.13378,
+      0.11179,
+      0.09493,
+      0.0809,
+      0.07452,
+      0.06733,
+      0.05897,
+      0.05336,
+      0.04531,
+      0.03807,
+      0.03582
+     ]
+    }
+   },
+   "note": "Validation informs member selection. MODFLOW metrics describe FDCs. Declared allocation and terminal backend count are not physical model-call totals."
+  },
+  "06_CRHM": {
+   "source": "experiments/1_six_families/06_CRHM/records/rerun_conv_report.json",
+   "declared_allocation": 500,
+   "terminal_backend_evaluations": 520,
+   "terminal_count_is_whole_campaign_cost": false,
+   "rounds": null,
+   "staged": null,
+   "stopped_early": false,
+   "accepted_components": 3,
+   "total_components": 4,
+   "components": [
+    {
+     "objective": "basinflow_s:magnitude_accuracy",
+     "calibration_loss": 0.005670823866598076,
+     "holdout_loss": 0.10628601659589544,
+     "ok": true,
+     "band_ceiling": 0.15,
+     "meets_band": true,
+     "baseline_holdout_loss": 0.4797352748554331,
+     "beats_baseline": true
+    },
+    {
+     "objective": "basinflow_s:temporal_pattern_match",
+     "calibration_loss": 0.5387795936498729,
+     "holdout_loss": 0.438436547285732,
+     "ok": true,
+     "baseline_holdout_loss": 0.554720252136142,
+     "beats_baseline": true
+    },
+    {
+     "objective": "SWE:magnitude_accuracy",
+     "calibration_loss": 0.5345659507155629,
+     "holdout_loss": 0.5848336800559326,
+     "ok": false,
+     "band_ceiling": 0.15,
+     "meets_band": false,
+     "baseline_holdout_loss": 0.7434225126011921,
+     "beats_baseline": true
+    },
+    {
+     "objective": "SWE:temporal_pattern_match",
+     "calibration_loss": 0.7497904263215256,
+     "holdout_loss": 0.8224574952988967,
+     "ok": true,
+     "baseline_holdout_loss": 1.2667419903080352,
+     "beats_baseline": true
+    }
+   ],
+   "train_metrics": {
+    "basinflow_s": {
+     "nse": 0.46122040635012707,
+     "kge": 0.7372057974432286,
+     "pbias": 0.5670823866598076,
+     "rmse": 9.760913907230076,
+     "r": 0.765314135016369,
+     "n_paired": 1826
+    },
+    "SWE": {
+     "nse": 0.2502095736784744,
+     "r": 0.9722589135169113,
+     "pbias": -53.45659507155629,
+     "kge": 0.25636663852672426,
+     "rmse": 471.02604325687327,
+     "n_paired": 1482
+    },
+    "scored_split": "calibration",
+    "scored_period": "2006-01-01..2010-12-31",
+    "discharge_splits": {
+     "nse_cal": 0.46122040635012707,
+     "nse_val": 0.561563452714268,
+     "nse_full": 0.5205518628836343,
+     "pbias_full": -5.530901593384769
+    },
+    "run_health": {
+     "crhm_error_lines": 0,
+     "output_bytes": 8897206,
+     "sim_first": "2005-01-01 01:00:00",
+     "sim_last": "2015-12-31 00:00:00",
+     "incomplete_days": 0,
+     "nonfinite_basinflow_steps": 0
+    },
+    "__kdt__": {
+     "applied_params": {
+      "obs_elev": 1776.3888688764832,
+      "lapse_rate": 0.504429859028543,
+      "ClimChng_precip": 1.3314356587688478,
+      "precip_elev_adj": 0.00125232077361107,
+      "tmax_allrain": 3.2407740413061568,
+      "tmax_allsnow": -0.8607883200409532,
+      "snow_rain_determination": 1,
+      "Albedo_snow": 0.8940540972398646,
+      "pbsm_fetch": 4615.251191170232,
+      "crack_fallstat": 66.48768220296472,
+      "crack_Major": 10.124961230963649,
+      "evap_F_Qg": 0.244404142023843,
+      "Sdmax": 83.0708563854224,
+      "soil_moist_max": 509.58124866134625,
+      "soil_rechr_max": 120.10796322078541,
+      "rechr_ssr_K": 0.0010238692825369246,
+      "lower_ssr_K": 0.0006029104287972742,
+      "soil_gw_K": 2.693074625924327,
+      "gw_max": 2774.171060354901,
+      "gw_K": 4.628457939572112,
+      "Kstorage": 9.8398215312604,
+      "Lag": 35.79026457512328,
+      "runKstorage": 2.9504753261538603,
+      "ssrKstorage": 28.374658654500852,
+      "gwKstorage": 49.01231117102141,
+      "gwLag": 1688.6299313765032
+     },
+     "case_id": "OBS:hydat",
+     "scored_obs": "HYDAT:08LB038 (Blue River near Blue River, lat=52.117 lon=-119.302) [m3/s] <model_server>/outputs/crhm_08lb038_blueriver/obs_08LB038.csv | split=calibration 2006-01-01..2010-12-31 n=1826",
+     "injection_mode": "runner",
+     "params_injected_from_env": true,
+     "target_vars": [
+      "basinflow_s",
+      "SWE"
+     ],
+     "obs_shape_by_var": {
+      "basinflow_s": "point_time_series",
+      "SWE": "point_time_series"
+     },
+     "swe_obs": "CanSWE:BCE-1E02P (MOUNT COOK PILLOW 1570m) <study_workspace>/crhm_mv2/ki/calib/swe_obs_BCE-1E02P.csv n=1482",
+     "deck_area_km2": 272.0,
+     "prj": "<study_workspace>/crhm_mv2/rerun_conv_work/basin.prj"
+    }
+   },
+   "note": "Validation informs member selection. MODFLOW metrics describe FDCs. Declared allocation and terminal backend count are not physical model-call totals."
+  }
+ }
+}

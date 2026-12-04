@@ -1,0 +1,177 @@
+# WIRED COPY of frozen K4_calibration.yaml (sha256 432d6606f77a60871a8490e94234aa631c06dd0b7141a6ca68c0eb8b3022a382): `runner` replaced. Comments dropped; the frozen file is the record.
+template_version: calib-0.1
+model_id: FSM2
+identity:
+  domain: cryosphere
+  binding: FSM2 v2.1.2, repo-default build (ALBEDO=2, DENSTY=1, CONDCT=1, EXCHNG=1,
+    HYDROL=1, SGRAIN=1, SNFRAC=1, SWPART=0); open point, VAI=0
+injection:
+  mode: runner
+targets:
+- var: snw
+  weight: 1.0
+objective:
+  metric: nse
+  direction: maximize
+  secondary:
+  - kge
+  - r
+parameters:
+- name: asmx
+  description: Maximum (fresh) snow albedo; accumulation-phase SW reflectance under
+    prognostic albedo (ALBEDO=2)
+  type: continuous
+  units: '-'
+  default: 0.85
+  range:
+  - 0.75
+  - 0.95
+  transform: logit
+  transform_family: logit
+  scope: global
+  tie: null
+  activation: always
+  address:
+    kind: namelist
+    file: nlst_site.txt
+    group: params
+    key: asmx
+  cite: dag.yaml parameters (asmx, default 0.85) + dag influence 'prognostic snow
+    albedo (ALBEDO=2) -> snw' (essery2015_fsm10_factorial, essery2013_1701_snowmodels);
+    range own prior knowledge
+  confidence: medium
+- name: asmn
+  description: Minimum (melting) snow albedo; late-season albedo floor controlling
+    melt rate and melt-out timing
+  type: continuous
+  units: '-'
+  default: 0.5
+  range:
+  - 0.4
+  - 0.7
+  transform: logit
+  transform_family: logit
+  scope: global
+  tie: null
+  activation: always
+  address:
+    kind: namelist
+    file: nlst_site.txt
+    group: params
+    key: asmn
+  cite: dag.yaml parameters (asmn, default 0.5) + triplet T14 (asmn among 'snow disappears
+    too early' causes, quoted in format_spec.yaml known_issues); range own prior knowledge
+  confidence: medium
+- name: z0sn
+  description: Snow surface roughness length; scales stability-corrected turbulent
+    H/LE (sensible-heat melt and sublimation), EXCHNG=1
+  type: continuous
+  units: m
+  default: 0.001
+  range:
+  - 0.0001
+  - 0.01
+  transform: log
+  transform_family: log
+  scope: global
+  tie: null
+  activation: always
+  address:
+    kind: namelist
+    file: nlst_site.txt
+    group: params
+    key: z0sn
+  cite: dag.yaml parameters (z0sn, default 0.001) + dag influence 'stability adjustment
+    of turbulent exchange (EXCHNG=1) -> Melt' (essery2015_fsm10_factorial, gunther2019_fsm_uncertainty_sensitivity);
+    range own prior knowledge
+  confidence: medium
+- name: hfsn
+  description: Snow-cover-fraction depth scale (SNFRAC=1 linear); depth at which fractional
+    cover saturates, setting effective albedo as the pack thins
+  type: continuous
+  units: m
+  default: 0.1
+  range:
+  - 0.02
+  - 0.5
+  transform: log
+  transform_family: log
+  scope: global
+  tie: null
+  activation: always
+  address:
+    kind: namelist
+    file: nlst_site.txt
+    group: params
+    key: hfsn
+  cite: dag.yaml parameters (hfsn, default 0.1, 'snow-cover-fraction depth scale');
+    SNFRAC=1 active per build; range own prior knowledge
+  confidence: medium
+- name: rhof
+  description: Fresh snow density (DENSTY=1); sets initial depth feeding the depth-based
+    cover fraction and, via density-dependent conductivity (CONDCT=1), pack cold content
+  type: continuous
+  units: kg m-3
+  default: 100
+  range:
+  - 50
+  - 200
+  transform: identity
+  transform_family: linear
+  scope: global
+  tie: null
+  activation: always
+  address:
+    kind: namelist
+    file: nlst_site.txt
+    group: params
+    key: rhof
+  cite: dag.yaml parameters (rhof, default 100, 'DENSTY=1/2') + dag influence 'prognostic
+    snow density (DENSTY=1/2)' and triplet T14 (rhof among early-melt-out causes);
+    range own prior knowledge
+  confidence: medium
+constraints:
+- asmn + 0.05 <= asmx
+runner:
+  kind: subprocess
+  command:
+  - <home>/geoforge_python_env/bin/python
+  - -S
+  - -I
+  - -B
+  - -c
+  - import sys, runpy; harness, site_dir, script = sys.argv[1], sys.argv[2], sys.argv[3];
+    sys.path.append(site_dir) if site_dir else None; sys.path.insert(0, harness);
+    import _bootstrap; del sys.argv[0:4]; sys.argv.insert(0, script); runpy.run_path(script,
+    run_name="__main__")
+  - <model_server>/agent_calibration_study/FINAL_2026-09-01/tests_minimal/FSM2_confirmatory
+  - <home>/geoforge_python_env/lib/python3.12/site-packages
+  - <model_server>/agent_calibration_study/FINAL_2026-09-01/tests_minimal/FSM2_confirmatory/runner_shim.py
+  - --workdir
+  - '{workdir}'
+  - --out
+  - '{metrics_json}'
+  metrics_file: '{metrics_json}'
+strategy:
+  cost_class: cheap
+  default_algorithm: dds
+  algorithm_rationale: DDS is the fixed optimizer. 250 proposals (~50 per free parameter
+    over 5 dims) is ample for a smooth, cheap (~1 s) low-dimensional melt-limb calibration
+    to converge while avoiding equifinal over-fitting of the 3-water-year calibration
+    window; more proposals mostly re-sample equifinal albedo/roughness combinations.
+  max_evaluations: 250
+  holdout:
+    kind: years
+    protocol: blocked_temporal
+    grouping_key: water_year
+    generalization_axis: temporal_interannual
+    fraction: 0.4
+    rationale: Calibrate on water years 2016-2018 (2015-10-01 to 2018-09-30) and validate
+      on the contiguous, unseen holdout water years 2019-2020 (2018-10-01 to 2020-09-30).
+      Two of five water years are held out (fraction 0.4). A blocked temporal split
+      on whole water years matches the point SWE time-series obs shape and the interannual-transfer
+      promotion claim (schema v2 default for point_time_series; the runner enforces
+      exactly this split).
+    cite: Fixed evaluation protocol (task statement); schema CALIBRATION_YAML_SCHEMA.md
+      v2 holdout defaults for point_time_series
+    confidence: high

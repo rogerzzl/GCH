@@ -1,0 +1,147 @@
+# WIRED COPY (v3) of frozen C4_calibration.yaml (sha256 aa050afeebb6b96c47eb1c8290ee31793d75dc83365afd3c0ba3c9348440c758): only `runner` replaced (sealed_exec). Comments dropped.
+template_version: calib-0.1
+model_id: GR4J___airGR
+identity:
+  domain: hydrology
+  binding: airGR 1.7.8 RunModel_GR4J (Perrin, Michel & Andreassian 2003)
+injection:
+  mode: runner
+targets:
+- var: Qsim
+  weight: 1.0
+objective:
+  metric: nse
+  direction: maximize
+  secondary: []
+parameters:
+- name: X1
+  description: Production (soil-moisture) store maximum capacity
+  type: continuous
+  units: mm
+  default: 350.0
+  range:
+  - 100.0
+  - 1200.0
+  hard_bounds:
+  - 0.01
+  - 21807.0
+  transform: log
+  transform_family: log
+  scope: global
+  tie: null
+  activation: always
+  cite: SKILL.md Model Parameters + Typical Calibrated Values (Humid temperate); dag.yaml
+    influence (X1 LOW-on-routed / MEDIUM-on-volume)
+  confidence: medium
+  address:
+    kind: api
+    setter: airGR:RunModel_GR4J Param[1]
+- name: X2
+  description: Inter-catchment groundwater exchange coefficient (sign = net gain/loss)
+  type: continuous
+  units: mm/day
+  default: 0.0
+  range:
+  - -5.0
+  - 3.0
+  hard_bounds:
+  - -10904.0
+  - 10904.0
+  transform: identity
+  transform_family: asinh
+  scope: global
+  tie: null
+  activation: always
+  cite: SKILL.md Model Parameters; dag.yaml influence (X2 MEDIUM, low-flow/baseflow);
+    hazard dt_012 (avoid extreme negative X2 masking precip bias)
+  confidence: medium
+  address:
+    kind: api
+    setter: airGR:RunModel_GR4J Param[2]
+- name: X3
+  description: Routing store maximum (one-day-ahead) capacity
+  type: continuous
+  units: mm
+  default: 90.0
+  range:
+  - 20.0
+  - 300.0
+  hard_bounds:
+  - 0.01
+  - 21807.0
+  transform: log
+  transform_family: log
+  scope: global
+  tie: null
+  activation: always
+  cite: SKILL.md Model Parameters + Typical Calibrated Values; dag.yaml influence
+    (X3 HIGH)
+  confidence: medium
+  address:
+    kind: api
+    setter: airGR:RunModel_GR4J Param[3]
+- name: X4
+  description: Unit-hydrograph time base (UH1 length X4, UH2 length 2*X4)
+  type: continuous
+  units: day
+  default: 1.8
+  range:
+  - 1.1
+  - 3.5
+  hard_bounds:
+  - 0.5
+  - 20.0
+  transform: identity
+  transform_family: linear
+  scope: global
+  tie: null
+  activation: always
+  cite: SKILL.md Model Parameters + Typical Calibrated Values; dag.yaml influence
+    (X4 HIGH, peak timing)
+  confidence: high
+  address:
+    kind: api
+    setter: airGR:RunModel_GR4J Param[4]
+constraints: []
+runner:
+  kind: subprocess
+  command:
+  - <model_server>/agent_calibration_study/FINAL_2026-09-01/tests_minimal/C_gr4j_stability_v3/sealed_exec/sealed_python.sh
+  - <model_server>/agent_calibration_study/FINAL_2026-09-01/tests_minimal/C_gr4j_stability_v3/sealed_exec/calib_run.py
+  - --forcing
+  - <model_server>/agent_calibration_study/FINAL_2026-09-01/tests_minimal/C_gr4j_stability_v3/sealed_exec/L0123001_forcing.csv
+  - --ki
+  - <model_server>/agent_calibration_study/FINAL_2026-09-01/tests_minimal/C_gr4j_stability_v3/sealed_exec/ki
+  - --start
+  - '1990-01-01'
+  - --end
+  - '1999-12-31'
+  - --warmup
+  - '1'
+  - --workdir
+  - '{workdir}'
+  - --out
+  - '{metrics_json}'
+  metrics_file: '{metrics_json}'
+strategy:
+  cost_class: cheap
+  default_algorithm: dds
+  algorithm_rationale: DDS is a parsimonious, budget-driven global optimizer that
+    performs well on low-dimensional (4-parameter) continuous single-objective problems
+    and returns strong solutions for a fixed evaluation budget; with a sub-second
+    model this is cheaper and simpler than SCE-UA (larger population budget) or DREAM
+    (a Bayesian posterior sampler, overkill for a point optimum).
+  max_evaluations: 1500
+  holdout:
+    kind: years
+    protocol: blocked_temporal
+    grouping_key: water_year
+    generalization_axis: temporal
+    fraction: 0.3
+    rationale: Split-sample validation on a contiguous held-out block of years tests
+      temporal transferability (the claim for this single-catchment calibration) and
+      guards against over-fit; the calibration window still exceeds the >=100 non-NA-obs
+      minimum after excluding the >=1 yr warm-up.
+    cite: 'docs/s4_calibration.md Verification #3 (Split-sample test); blocked-temporal
+      protocol = own prior knowledge (Klemes 1986)'
+    confidence: high

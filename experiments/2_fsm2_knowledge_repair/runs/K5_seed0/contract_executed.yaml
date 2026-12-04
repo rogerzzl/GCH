@@ -1,0 +1,173 @@
+# WIRED COPY of frozen K5_calibration.yaml (sha256 b7af724b0f90d6296bd78d9e3325b2bc5a40315ab25c942386857296d7bbf449): `runner` replaced. Comments dropped; the frozen file is the record.
+template_version: calib-0.1
+model_id: FSM2
+identity:
+  domain: cryosphere
+  binding: FSM2 v2.1.2 default build (ALBEDO=2,DENSTY=1,CONDCT=1,EXCHNG=1,HYDROL=1,SGRAIN=1,SNFRAC=1,SWPART=0),
+    open point VAI=0
+injection:
+  mode: runner
+targets:
+- var: snw
+  weight: 1.0
+objective:
+  metric: nse
+  direction: maximize
+  secondary:
+  - kge
+  - r
+parameters:
+- name: asmx
+  description: Maximum (fresh) snow albedo; leading control on accumulation-season
+    absorbed shortwave (ALBEDO=2).
+  type: continuous
+  units: '-'
+  default: 0.85
+  range:
+  - 0.75
+  - 0.95
+  transform: logit
+  transform_family: logit
+  scope: global
+  tie: null
+  activation: always
+  cite: package/dag.yaml influence (prognostic snow albedo -> snw, essery2013/essery2015);
+    SKILL.md default 0.85
+  confidence: medium
+  address:
+    kind: namelist
+    file: nlst.txt
+    group: params
+    key: asmx
+- name: asmn
+  description: Minimum (melting/aged) snow albedo; controls melt-season absorbed shortwave
+    (ALBEDO=2).
+  type: continuous
+  units: '-'
+  default: 0.5
+  range:
+  - 0.4
+  - 0.7
+  transform: logit
+  transform_family: logit
+  scope: global
+  tie: null
+  activation: always
+  cite: package/dag.yaml influence (prognostic snow albedo -> snw, essery2013/essery2015);
+    SKILL.md default 0.5
+  confidence: medium
+  address:
+    kind: namelist
+    file: nlst.txt
+    group: params
+    key: asmn
+- name: z0sn
+  description: Snow-surface aerodynamic roughness length; sets turbulent H/LE/sublimation
+    via stability-corrected exchange (EXCHNG=1).
+  type: continuous
+  units: m
+  default: 0.001
+  range:
+  - 0.0001
+  - 0.005
+  transform: log
+  transform_family: log
+  scope: global
+  tie: null
+  activation: always
+  cite: package/dag.yaml influence (stability-corrected exchange -> Melt, essery2015/gunther2019);
+    SKILL.md default 0.001 m
+  confidence: medium
+  address:
+    kind: namelist
+    file: nlst.txt
+    group: params
+    key: z0sn
+- name: Wirr
+  description: Irreducible liquid water content of snow (bucket hydrology, HYDROL=1);
+    sets meltwater retention/refreeze and melt-limb timing.
+  type: continuous
+  units: '-'
+  default: 0.03
+  range:
+  - 0.01
+  - 0.1
+  transform: log
+  transform_family: log
+  scope: global
+  tie: null
+  activation: always
+  cite: package/dag.yaml influence (liquid-water storage/refreezing -> snw, essery2013/essery2015);
+    SKILL.md default 0.03
+  confidence: medium
+  address:
+    kind: namelist
+    file: nlst.txt
+    group: params
+    key: Wirr
+- name: hfsn
+  description: Snow-cover-fraction depth scale (linear SNFRAC=1); modulates fractional
+    snow energy exchange and late-season melt-out timing.
+  type: continuous
+  units: m
+  default: 0.1
+  range:
+  - 0.02
+  - 0.4
+  transform: log
+  transform_family: log
+  scope: global
+  tie: null
+  activation: always
+  cite: package/SKILL.md default 0.1 m; package/dag.yaml SNFRAC=1 linear snow-cover
+    fraction
+  confidence: low
+  address:
+    kind: namelist
+    file: nlst.txt
+    group: params
+    key: hfsn
+constraints:
+- asmn <= asmx - 0.05
+runner:
+  kind: subprocess
+  command:
+  - <home>/geoforge_python_env/bin/python
+  - -S
+  - -I
+  - -B
+  - -c
+  - import sys, runpy; harness, site_dir, script = sys.argv[1], sys.argv[2], sys.argv[3];
+    sys.path.append(site_dir) if site_dir else None; sys.path.insert(0, harness);
+    import _bootstrap; del sys.argv[0:4]; sys.argv.insert(0, script); runpy.run_path(script,
+    run_name="__main__")
+  - <model_server>/agent_calibration_study/FINAL_2026-09-01/tests_minimal/FSM2_confirmatory
+  - <home>/geoforge_python_env/lib/python3.12/site-packages
+  - <model_server>/agent_calibration_study/FINAL_2026-09-01/tests_minimal/FSM2_confirmatory/runner_shim.py
+  - --workdir
+  - '{workdir}'
+  - --out
+  - '{metrics_json}'
+  metrics_file: '{metrics_json}'
+strategy:
+  cost_class: cheap
+  default_algorithm: dds
+  algorithm_rationale: "DDS is a greedy single-solution search that perturbs a shrinking\
+    \ subset of dimensions and reaches near-optimal solutions within a few hundred\
+    \ evaluations; 250 proposals gives ~50 per free parameter for 5 parameters \u2014\
+    \ enough to converge while limiting equifinality, and the ~1 s model keeps the\
+    \ search cheap."
+  max_evaluations: 250
+  holdout:
+    kind: years
+    protocol: blocked_temporal
+    fraction: 0.4
+    grouping_key: water_year
+    generalization_axis: temporal
+    rationale: Calibration window = water years 2016-2018 (2015-10-01 to 2018-09-30);
+      hold-out window = water years 2019-2020 (2018-10-01 to 2020-09-30). Contiguous
+      water-year blocks (blocked temporal, fraction 0.4) test interannual transfer
+      of a single-point daily-SWE series, matching the promotion claim. Split fixed
+      by the evaluation protocol.
+    cite: TASK fixed evaluation protocol; CALIBRATION_YAML_SCHEMA.md holdout section
+    confidence: high

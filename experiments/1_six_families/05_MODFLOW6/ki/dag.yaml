@@ -1,0 +1,31 @@
+# MODFLOW 6 -- Sagehen Creek (ex-gwf-sagehen) minimal calibration dag.
+# Declares the two scored OUTPUT variables and, per obs_shape, the gate-valid
+# metric_families the calibration_kit turns into objectives.
+#
+# Both variables are observed at USGS gauge 10343500 and compared as
+# flow-duration curves (phase-independent; see tools/calib_run.py). One objective
+# per (var, family):
+#   temporal_pattern_match -> NSE of the FDC (does the flow/baseflow DISTRIBUTION
+#                             + shape match)
+#   magnitude_accuracy     -> PBIAS of the FDC (is the overall level/volume right)
+model_id: MODFLOW6
+case: sagehen_ex_gwf
+outputs:
+  - var: streamflow
+    description: >
+      Total daily streamflow leaving the SFR network at the watershed outlet
+      (reach 213) = USGS gauge 10343500, as a flow-duration curve.
+    observability:
+      comparable_obs_shapes:
+        - obs_shape: flow_duration_curve
+          metric_families: [temporal_pattern_match, magnitude_accuracy]
+          determining_metric: nse
+  - var: baseflow
+    description: >
+      Lyne-Hollick baseflow component of the outlet streamflow = the integrated
+      groundwater-discharge signature, as a flow-duration curve.
+    observability:
+      comparable_obs_shapes:
+        - obs_shape: flow_duration_curve
+          metric_families: [temporal_pattern_match, magnitude_accuracy]
+          determining_metric: nse

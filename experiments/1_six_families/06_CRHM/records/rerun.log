@@ -1,0 +1,10 @@
+>>> CRHM: KDT_CALIB_PROTECT=basinflow_s:temporal_pattern_match,basinflow_s:magnitude_accuracy
+>>> CRHM: budget = agent-declared max_evaluations = 500
+>>> CRHM: convention headline_objectives = {"SWE": [["nse", 0.0], ["nrmse", 1.0]], "basinflow_s": [["nse", 0.5], ["pbias", 15.0]]}
+  [calib] objective family probe: keeping ['basinflow_s:magnitude_accuracy', 'basinflow_s:temporal_pattern_match', 'SWE:magnitude_accuracy', 'SWE:temporal_pattern_match'], dropping (metric not produced by runner) ['basinflow_s:timing_accuracy', 'SWE:timing_accuracy']
+  [calib] front-select[protect]: member #7 keeps ['basinflow_s:magnitude_accuracy', 'basinflow_s:temporal_pattern_match'] admissible (tier A:protected-all-pass); committing as protected knee (not-promotable)
+>>> CRHM DONE status=completed promotable=False -> <study_workspace>/crhm_mv2/rerun_conv_report.json
+    {"objective": "basinflow_s:magnitude_accuracy", "holdout_loss": 0.10628601659589544, "ok": true, "baseline_holdout_loss": 0.4797352748554331, "beats_baseline": true}
+    {"objective": "basinflow_s:temporal_pattern_match", "holdout_loss": 0.438436547285732, "ok": true, "baseline_holdout_loss": 0.554720252136142, "beats_baseline": true}
+    {"objective": "SWE:magnitude_accuracy", "holdout_loss": 0.5848336800559326, "ok": false, "baseline_holdout_loss": 0.7434225126011921, "beats_baseline": true}
+    {"objective": "SWE:temporal_pattern_match", "holdout_loss": 0.8224574952988967, "ok": true, "baseline_holdout_loss": 1.2667419903080352, "beats_baseline": true}

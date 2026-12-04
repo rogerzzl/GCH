@@ -1,0 +1,101 @@
+{
+ "status": "completed",
+ "algorithm": "dds",
+ "multi_objective": false,
+ "best_x": [
+  5.551710191508559,
+  1.0082484836227275,
+  4.474586131311199,
+  2.2032593140574517
+ ],
+ "best_params": {
+  "X1": 257.6778577825182,
+  "X2": 1.0082484836227275,
+  "X3": 87.75827249161185,
+  "X4": 2.2032593140574517
+ },
+ "best_loss": [
+  0.2011789945779886
+ ],
+ "train_metrics": {
+  "nse": 0.7988210054220114,
+  "kge": 0.785905650899165,
+  "n": 3595,
+  "__kdt__": {
+   "applied_params": {
+    "X1": 257.6778577825182,
+    "X2": 1.0082484836227275,
+    "X3": 87.75827249161185,
+    "X4": 2.2032593140574517
+   }
+  }
+ },
+ "pareto_x": [],
+ "pareto_f": [],
+ "n_evaluations": 1500,
+ "holdout": {
+  "passed": null,
+  "inconclusive": true,
+  "reason": "runner did not materially honor KDT_CALIB_SPLIT (probe scored within 2% on both splits); cannot validate generalization",
+  "kind": "years",
+  "per_objective": []
+ },
+ "holdout_validated": null,
+ "promotable": false,
+ "objectives": [
+  "Qsim:temporal_pattern_match"
+ ],
+ "posterior": null,
+ "stop": null,
+ "stopped_early": false,
+ "backend_notes": "1500/1500 finite evals; best loss 0.20118",
+ "_wall_seconds": 3248.9,
+ "_test_c": {
+  "version": "v3",
+  "round": 7,
+  "panel": "panel1",
+  "tag": "C4_seed1",
+  "label": "C4",
+  "seed": 1,
+  "determining_metric": "nse",
+  "objective_arg": "authored",
+  "note": "authored objective 'nse' validated and run as determining_metric=nse",
+  "contract_wired_sha256": "9f0aa44ec61b6a738759a9a68a9a6695346d472f2d0cdb069890671deca7e228",
+  "contract_frozen_sha256": "aa050afeebb6b96c47eb1c8290ee31793d75dc83365afd3c0ba3c9348440c758",
+  "sealed_exec_manifest_sha256": "57e9f5ee0ff5e0932459027513ea9d99b6a408a208179dc0d34ee72b68955ef0",
+  "panel_manifest_sha256": "d75cc4f9c775001d1ec0177b6776a91c48bb8e8b28d2ef7992fe1d71c574f79e",
+  "campaign_manifest_sha256": "d8f067408d2ad0085027e7245a9534dd8e777697f1ed16b4584d38d4dad538b7",
+  "site_manifest_sha256": "582f8ec94f594be61733d4737ad0854aa1fd16ae53f49c1181c1982118ffd129",
+  "effective_algorithm_expected": "dds",
+  "effective_objective_expected": "nse",
+  "effective_budget_expected": 1500,
+  "expected_objective_name": "Qsim:temporal_pattern_match",
+  "engine_objectives_reported": [
+   "Qsim:temporal_pattern_match"
+  ],
+  "engine_objective_pairs": [
+   [
+    "Qsim:temporal_pattern_match",
+    "nse"
+   ]
+  ],
+  "engine_objective_pairs_before_probe_filter": [
+   [
+    "Qsim:magnitude_accuracy",
+    "pbias"
+   ],
+   [
+    "Qsim:temporal_pattern_match",
+    "nse"
+   ]
+  ],
+  "engine_metric_overrides": {
+   "temporal_pattern_match": "nse"
+  },
+  "wired_forbidden_keys": [],
+  "algorithm_reported": "dds",
+  "multi_objective_reported": false,
+  "budget_used": 1500,
+  "authored_budget": 1500
+ }
+}

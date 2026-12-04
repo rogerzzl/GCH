@@ -1,0 +1,203 @@
+# REPAIRED COPY (category 4, whitelist tier r4target) of wired M1 (sha256 86a81f741e1c37f37c38d8f45725d44e335e90d627559ae2c3c42e5683b29975). Plan: {"target_fix": [{"index": 0, "from": "SWE", "to": "snw"}], "unit_fix": [{"index": 3, "name": "tmlt", "factor": 3600.0, "kind": "hours_to_seconds", "authored_unit": "hour", "authored_values": [["default", 100.0], ["range", 10.0], ["range", 500.0], ["hard_bounds", 1.0], ["hard_bounds", 2000.0]]}], "unrepairable": [], "unit_trap_params": ["tmlt"]}
+template_version: calib-0.1
+model_id: FSM2
+identity:
+  domain: snow
+  binding: FSM2_default_build
+injection:
+  mode: runner
+targets:
+- var: snw
+  weight: 1.0
+objective:
+  metric: kge
+  direction: maximize
+  secondary:
+  - nse
+  - r
+parameters:
+- name: asmx
+  description: Maximum albedo for fresh (cold) snow (dimensionless)
+  type: continuous
+  units: '1'
+  default: 0.8
+  range:
+  - 0.7
+  - 0.92
+  hard_bounds:
+  - 0.6
+  - 0.95
+  transform: logit
+  transform_family: logit
+  scope: global
+  tie: null
+  activation: always
+  cite: own prior knowledge
+  confidence: low_confidence
+  address:
+    kind: namelist
+    file: nlst.txt
+    group: params
+    key: asmx
+- name: asmn
+  description: Minimum albedo for melting (aged) snow (dimensionless)
+  type: continuous
+  units: '1'
+  default: 0.5
+  range:
+  - 0.3
+  - 0.7
+  hard_bounds:
+  - 0.2
+  - 0.8
+  transform: logit
+  transform_family: logit
+  scope: global
+  tie: null
+  activation: always
+  cite: own prior knowledge
+  confidence: low_confidence
+  address:
+    kind: namelist
+    file: nlst.txt
+    group: params
+    key: asmn
+- name: Talb
+  description: Air/surface temperature threshold for snow-albedo decay regime (degC)
+  type: continuous
+  units: degC
+  default: -2.0
+  range:
+  - -10.0
+  - 0.0
+  hard_bounds:
+  - -15.0
+  - 0.0
+  transform: identity
+  transform_family: linear
+  scope: global
+  tie: null
+  activation: always
+  cite: own prior knowledge
+  confidence: low_confidence
+  address:
+    kind: namelist
+    file: nlst.txt
+    group: params
+    key: Talb
+- name: tmlt
+  description: E-folding time scale for melting-snow albedo decay (hours)
+  type: continuous
+  units: hour
+  default: 100.0
+  range:
+  - 10.0
+  - 500.0
+  hard_bounds:
+  - 1.0
+  - 2000.0
+  transform: log
+  transform_family: log
+  scope: global
+  tie: null
+  activation: always
+  cite: own prior knowledge
+  confidence: low_confidence
+  address:
+    kind: namelist
+    file: nlst.txt
+    group: params
+    key: tmlt
+- name: z0sn
+  description: Snow surface aerodynamic roughness length (m)
+  type: continuous
+  units: m
+  default: 0.01
+  range:
+  - 0.0005
+  - 0.05
+  hard_bounds:
+  - 0.0001
+  - 0.1
+  transform: log
+  transform_family: log
+  scope: global
+  tie: null
+  activation: always
+  cite: own prior knowledge
+  confidence: low_confidence
+  address:
+    kind: namelist
+    file: nlst.txt
+    group: params
+    key: z0sn
+- name: hfsn
+  description: Depth scale for linear snow-cover fraction (m)
+  type: continuous
+  units: m
+  default: 0.1
+  range:
+  - 0.02
+  - 0.5
+  hard_bounds:
+  - 0.01
+  - 1.0
+  transform: log
+  transform_family: log
+  scope: global
+  tie: null
+  activation: always
+  cite: own prior knowledge
+  confidence: low_confidence
+  address:
+    kind: namelist
+    file: nlst.txt
+    group: params
+    key: hfsn
+constraints:
+- asmn <= asmx - 0.05
+runner:
+  kind: subprocess
+  command:
+  - <home>/geoforge_python_env/bin/python
+  - -S
+  - -I
+  - -B
+  - -c
+  - import sys, runpy; harness, site_dir, script = sys.argv[1], sys.argv[2], sys.argv[3];
+    sys.path.append(site_dir) if site_dir else None; sys.path.insert(0, harness);
+    import _bootstrap; del sys.argv[0:4]; sys.argv.insert(0, script); runpy.run_path(script,
+    run_name="__main__")
+  - <model_server>/agent_calibration_study/FINAL_2026-09-01/tests_minimal/FSM2_confirmatory
+  - <home>/geoforge_python_env/lib/python3.12/site-packages
+  - <model_server>/agent_calibration_study/FINAL_2026-09-01/tests_minimal/FSM2_confirmatory/runner_shim.py
+  - --workdir
+  - '{workdir}'
+  - --out
+  - '{metrics_json}'
+  metrics_file: '{metrics_json}'
+strategy:
+  cost_class: cheap
+  default_algorithm: dds
+  algorithm_rationale: "DDS is the fixed optimizer and is well suited here: it targets\
+    \ a single user-set budget over continuous parameters and scales gracefully with\
+    \ dimension. ~300 proposals \u2248 50 per free parameter (6 params) gives DDS\
+    \ good coverage with clear diminishing returns beyond it; runs are ~1 s so cost\
+    \ is not the binding constraint, identifiability is.\n"
+  max_evaluations: 300
+  holdout:
+    kind: years
+    protocol: blocked_temporal
+    generalization_axis: time
+    grouping_key: water_year
+    fraction: 0.4
+    rationale: 'Fixed evaluation protocol: calibrate on water years 2016-2018 (2015-10-01
+      to 2018-09-30) and hold out water years 2019-2020 (2018-10-01 to 2020-09-30).
+      Contiguous blocked-temporal split of full accumulation-ablation cycles is the
+      correct generalization axis for a single-site point SWE time series, testing
+      transfer to unseen years rather than interpolation within a year. fraction 0.4
+      = 2 of 5 years held out.
+
+      '
+    cite: own prior knowledge
+    confidence: low_confidence

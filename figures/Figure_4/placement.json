@@ -1,0 +1,28 @@
+{
+ "figure": 4,
+ "width_mm": 180,
+ "height_mm": 92,
+ "origin": "bottom-left",
+ "panels": [
+  {
+   "letter": "a",
+   "pdf": "output/panels/panel_a_vic_paired.pdf",
+   "svg": "output/panels/panel_a_vic_paired.svg",
+   "png": "output/panels/panel_a_vic_paired.png",
+   "x_mm": 0,
+   "y_mm": 0,
+   "width_mm": 106,
+   "height_mm": 92
+  },
+  {
+   "letter": "b",
+   "pdf": "output/panels/panel_b_gr4j.pdf",
+   "svg": "output/panels/panel_b_gr4j.svg",
+   "png": "output/panels/panel_b_gr4j.png",
+   "x_mm": 108,
+   "y_mm": 0,
+   "width_mm": 72,
+   "height_mm": 92
+  }
+ ]
+}

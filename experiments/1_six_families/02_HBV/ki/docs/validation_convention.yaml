@@ -1,0 +1,193 @@
+schema_version: 1
+model_id: HBV
+domain: hydrology
+generated_by: self-improve session (Claude Opus 4.8) — Step-B validation-convention, cached-literature pass
+generated_at: 2026-07-09
+references:
+  moriasi2007:
+    doi: 10.13031/2013.23153
+    title: Model Evaluation Guidelines for Systematic Quantification of Accuracy in Watershed Simulations
+    venue: Transactions of the ASABE
+    year: 2007
+    oa: manual
+    resolves: paper_cache/10.13031_2013.23153.txt
+  moriasi2015:
+    doi: 10.13031/trans.58.10715
+    title: 'Hydrologic and Water Quality Models: Performance Measures and Evaluation Criteria'
+    venue: Transactions of the ASABE
+    year: 2015
+    oa: manual
+    resolves: paper_cache/10.13031_trans.58.10715.txt
+  arnold2012:
+    doi: 10.13031/2013.42256
+    title: 'SWAT: Model Use, Calibration, and Validation'
+    venue: Transactions of the ASABE
+    year: 2012
+    oa: green
+    resolves: paper_cache/10.13031_2013.42256.txt
+  rientjes2013:
+    doi: 10.1016/j.jhydrol.2013.10.006
+    title: Multi-variable calibration of a semi-distributed hydrological model using streamflow data and satellite-based evapotranspiration
+    venue: Journal of Hydrology
+    year: 2013
+    oa: manual
+    resolves: paper_cache/10.1016_j.jhydrol.2013.10.006.txt
+  fang2013:
+    doi: 10.5194/hess-17-1635-2013
+    title: Multi-variable evaluation of hydrological model predictions for a headwater basin in the Canadian Rocky Mountains
+    venue: Hydrology and Earth System Sciences
+    year: 2013
+    oa: gold
+    resolves: paper_cache/10.5194_hess-17-1635-2013.txt
+  krinner2018:
+    doi: 10.5194/gmd-11-5027-2018
+    title: 'ESM-SnowMIP: assessing snow models and quantifying snow-related climate feedbacks'
+    venue: Geosci. Model Dev.
+    year: 2018
+    resolves: <toolkit>/paper_cache/10.5194_gmd-11-5027-2018.txt
+validation:
+- obs_shape: point_time_series
+  headline_metrics:
+  - metric: nse
+    direction: maximize
+    unit: dimensionless
+    bands:
+      very_good: 0.75
+      good: 0.65
+      satisfactory: 0.5
+    pass_band: satisfactory
+    band_note: Moriasi 2007 Table 4 streamflow tiers (monthly step); Arnold/Moriasi 2012 reproduce 'NSE values should exceed 0.5 ... satisfactory', with relaxation for daily / tightening for annual.
+    cites:
+    - moriasi2007
+    - moriasi2015
+    - arnold2012
+  - metric: pbias
+    direction: zero_centered
+    unit: percent
+    bands:
+      very_good: 5
+      good: 10
+      satisfactory: 15
+    pass_band: satisfactory
+    band_note: 'Moriasi 2015 flow-specific PBIAS (Table, daily/monthly/annual): very good <±5, good ±5–10, satisfactory ±10–15 — supersedes Moriasi 2007 streamflow ±15–25. Applied consistently across HBV/SUMMA/VIC/CRHM discharge (study decision 2026-08-30).'
+    cites:
+    - moriasi2007
+    - moriasi2015
+  secondary_metrics:
+  - metric: rsr
+    direction: minimize
+    status: supportive
+    ceiling_reason:
+    cites:
+    - moriasi2007
+  validated_when: NSE >= 0.50 (Moriasi satisfactory) AND |PBIAS| <= 25% (Moriasi 2007 streamflow satisfactory; Moriasi 2015 tightens to +/-15%). Drop >=1 spin-up year and convert gauged m3/s to mm/day by catchment area first.
+  evidence_strength: strong
+  confidence: 0.85
+  notes: 'Well-grounded headline. Moriasi 2007 Table 4 (RSR very good 0-0.50 / good 0.50-0.60 / satisfactory 0.60-0.70; NSE satisfactory 0.50-0.65; PBIAS streamflow satisfactory +/-15-25) is the canonical hydrology convention; Moriasi 2015 abstract: watershed-scale flow "satisfactory ... daily, monthly, or annual ... NSE > 0.50, and PBIAS <= +/-15%", daily NSE >0.75 very good / >0.60 good / >0.40 fair. Arnold/Moriasi 2012 reproduce the >0.5 satisfactory rule and note daily results are typically the poorest — HBV usually runs daily, so treat the monthly-derived tiers as the (slightly generous) baseline. Matches the dag determining_metric (nse).'
+  dag_variable: Q
+- obs_shape: point_snapshot
+  headline_metrics:
+  - metric: pbias
+    direction: zero_centered
+    unit: percent
+    bands:
+      very_good: 5
+      good: 10
+      satisfactory: 15
+    pass_band: satisfactory
+    band_note: 'Moriasi 2015 flow-specific PBIAS (Table, daily/monthly/annual): very good <±5, good ±5–10, satisfactory ±10–15 — supersedes Moriasi 2007 streamflow ±15–25. Applied consistently across HBV/SUMMA/VIC/CRHM discharge (study decision 2026-08-30).'
+    cites:
+    - moriasi2015
+    - moriasi2007
+  secondary_metrics: []
+  validated_when: '|PBIAS| <= 25% (Moriasi 2007 streamflow magnitude convention). A single-instant comparison is weak for a routed discharge; prefer the point_time_series block.'
+  evidence_strength: moderate
+  confidence: 0.5
+  notes: dag determining_metric for the snapshot shape is pbias. Only a magnitude check is defensible for a single instant; the streamflow PBIAS tier is transferred, hence reduced confidence.
+  dag_variable: Q
+- obs_shape: point_time_series
+  headline_metrics:
+  - metric: pbias
+    direction: zero_centered
+    unit: percent
+    bands:
+      very_good: 5
+      satisfactory: 10
+    pass_band: satisfactory
+    band_note: 'Rientjes 2013 evaluates ETa with Relative Volume Error (RVE ~ PBIAS): ''errors within a range of +/-5% indicate (very) good performance whereas errors within a range of +/-10% indicate satisfactory performance (Parajka et al., 2007b; Madsen, 2000)''.'
+    cites:
+    - rientjes2013
+  secondary_metrics:
+  - metric: nse
+    direction: maximize
+    status: supportive
+    ceiling_reason: dag determining_metric for ET is nse, but the fetched multi-variable-ET calibration literature judges ETa primarily by volume error (RVE), not a hydrograph NSE tier. Rientjes 2013 co-reports the goodness-of-fit NS and notes "models are assumed to perform well for NS values larger than 0.8" — an applied target, not a tiered ET convention, so no numeric NSE band is set here.
+    cites:
+    - rientjes2013
+  validated_when: '|RVE / PBIAS of ETa| <= 10% (satisfactory; <=5% very good) per Rientjes 2013 satellite-ETa calibration (Parajka 2007b / Madsen 2000). NS co-reported (well when >0.8) but not tiered for ET.'
+  evidence_strength: moderate
+  confidence: 0.55
+  notes: Literature partially supersedes the dag nse with a volume-error headline (analogous to the GLM-AED temperature-RMSE case). Grounded in one benchmark (Rientjes 2013) that calibrates a mass-conservative conceptual model on satellite ETa. ET skill depends on the PET method driving HBV and on obs support (flux tower vs remote sensing) per the dag caveat; a second ET benchmark would raise this to strong.
+  dag_variable: Ea_dt
+- obs_shape: point_time_series
+  headline_metrics:
+  - metric: nse
+    direction: maximize
+    unit: dimensionless
+    bands:
+      satisfactory: 0.0
+    pass_band: satisfactory
+    band_note: 'Krinner et al. 2018 (ESM-SnowMIP): normalized SWE RMSE = RMSE/std(obs) = RSR = sqrt(1-NSE); a value >1 fits no better than the observed mean. The cited minimal snow-competence threshold is nRMSE<1, i.e. NSE>0 (satisfactory). No tiered SWE-NSE band is defined in the literature.'
+    cites:
+    - krinner2018
+  secondary_metrics:
+  - metric: pbias
+    direction: zero_centered
+    status: supportive
+    ceiling_reason:
+    cites:
+    - fang2013
+  validated_when: UNRESOLVED numeric tier. Defensible targets are peak-SWE bias (Fang 2013 reports mean peak-accumulation difference 2.4-16% for forest sites, up to ~29% in wind-blown alpine) and correct melt-out timing; the lumped single-reservoir snow store has no refreeze/free-water, so peak SWE and melt-out are the only defensible targets (dag caveat). Treat as a convention/data-gap; contextualize only, never loosen.
+  evidence_strength: weak
+  confidence: 0.35
+  notes: Fang 2013 evaluates SWE with RMSD/NRMSD/MB (NRMSD 0.31-0.67 in alpine; MB -0.6% to +36%) and states "the peak snow accumulation ... is extremely important in assessing the hydrological predictive capability of the model." No fetched paper gives an SWE NSE threshold, so the band is null. The dag `runoff` var (M_dt degree-day melt) has no obs binding and gets no block; its melt-timing target is folded into this snow note.
+  dag_variable: Sp
+- obs_shape: point_time_series
+  headline_metrics:
+  - metric: r
+    direction: maximize
+    unit: dimensionless
+    bands:
+      satisfactory:
+    pass_band: satisfactory
+    band_note: No cited numeric correlation tier for conceptual-bucket soil moisture in the fetched set; r captures the anomaly/dynamics agreement that IS comparable.
+    cites: []
+  secondary_metrics:
+  - metric: nse
+    direction: maximize
+    status: structurally_limited
+    ceiling_reason: 'HBV Su is a conceptual bucket storage in mm, not absolute volumetric water content, and the model layer support differs from point probes, so absolute-magnitude skill has a representation/data ceiling — Fang 2013: "the simulated recharge layer corresponds to the top 50 cm of soil, while the observation is the top 25 cm ... so it is the pattern of change, rather than soil moisture magnitudes that should be compared." A low absolute NSE is therefore a data/representation ceiling, NOT a KI defect (route acquire_data, not fix_ki).'
+    cites:
+    - fang2013
+  validated_when: Correlation / anomaly agreement (r, the obs_map determining_metric) is the defensible target; absolute-magnitude NSE is structurally limited by the conceptual-bucket representation (Fang 2013). No cited numeric r-tier => band null, contextualize only.
+  evidence_strength: weak
+  confidence: 0.35
+  notes: obs_map determining_metric for Su is r, consistent with the conceptual-storage caveat. Fang 2013 supplies the explicit fetched-paper basis for the pattern-vs-magnitude ceiling. A soil-moisture benchmark reporting an anomaly-r or unbiased-RMSE tier would raise confidence.
+  dag_variable: Su
+- obs_shape: point_time_series
+  dag_variable: SWE
+  headline_metrics:
+  - metric: nse
+    direction: maximize
+    bands:
+      satisfactory: 0.0
+    pass_band: satisfactory
+    cites:
+    - krinner2018
+    band_note: "Runner emits SWE (HBV state 'Sp'). Krinner 2018: normalized SWE RMSE=RMSE/std(obs)=RSR; <1 (=NSE>0) = better than observed mean. Cited minimal snow-competence threshold."
+deferred_paywalled:
+- ref: Jin et al. 2022 — HBV evaluation (cited in KI provenance) reporting per-variable SWE/soil-moisture skill tiers
+  doi: 10.1016/j.jhydrol.2022.100888
+  needed_for:
+  - swe
+  - soil_moisture

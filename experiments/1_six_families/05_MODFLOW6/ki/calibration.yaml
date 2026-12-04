@@ -1,0 +1,202 @@
+# =============================================================================
+# MODFLOW 6 -- Sagehen Creek MULTI-VARIABLE calibration contract
+#
+#   case_id   USGS:10343500
+#   model     ex-gwf-sagehen (MODFLOW 6's own documented Sagehen Creek example):
+#             1-layer 73x81 90 m GWF grid + 213-reach SFR stream network + UZF
+#             infiltration forcing (399 daily stress periods) + MVR routing, at
+#             the Sagehen Creek watershed (Sierra Nevada, CA, ~27 km2).
+#   gauge     USGS 10343500 "SAGEHEN C NR TRUCKEE CA" (39.43155, -120.23795),
+#             daily streamflow 1953-2026 (NWIS dv 00060); baseflow via
+#             Lyne-Hollick (alpha 0.925, 3 passes, BFI 0.598).
+#
+# MULTI-VARIABLE: two REAL observed variables from the gauge that jointly
+# constrain the groundwater / surface-water system -- total streamflow and its
+# baseflow (groundwater-discharge) component. Both scored as flow-duration
+# curves (phase-independent; the example's forcing is a representative annual
+# cycle, not aligned to NWIS calendar dates). This is a genuine conjunctive
+# surface-water / groundwater calibration exercising the SFR stream-aquifer
+# coupling with the K / recharge / streambed levers.
+#
+# HEAD (honest): NWIS has NO groundwater head observations in/near the Sagehen
+# watershed (gwlevels service decommissioned; all local NWIS GW sites are
+# water-quality-only -- verified). Head is therefore NOT a scored target; the
+# runner still samples the simulated water table and reports it as a diagnostic.
+#
+# COMMISSIONED against the real mf6 binary: at the DEFAULT vector (all
+# multipliers = 1.0) the model reproduces the shipped example and OVERPREDICTS
+# flow -- streamflow FDC NSE 0.885 / PBIAS +26.9%, baseflow FDC NSE 0.668 /
+# PBIAS +48.7% (sim mean total 0.499 vs obs 0.331 m3/s; sim mean baseflow 0.361
+# vs obs 0.198). A perturbed vector MOVES both variables' metrics (see
+# calib/commissioning.json). Clear headroom, and the two objectives trade off
+# (cutting recharge helps baseflow magnitude but can worsen high-flow shape).
+# =============================================================================
+template_version: "calib-0.1"
+model_id: MODFLOW6
+
+identity:
+  domain: hydrology
+  binding: >
+    MODFLOW 6 (real USGS binary) ex-gwf-sagehen GWF+SFR+UZF+MVR coupled model;
+    399 daily transient stress periods; heads (.hds) + SFR budget (.sfr.bud)
+    written every period.
+  case_id: "USGS:10343500"
+  site: >
+    Sagehen Creek watershed, Sierra Nevada, CA (~27.2 km2), outlet USGS gauge
+    10343500 at 39.43155 N, -120.23795 W.
+  obs_source: usgs_nwis
+  obs_id: "USGS:10343500 (Sagehen C nr Truckee CA)"
+  obs_files:
+    - "obs/sagehen_10343500_dv_00060.csv"   # daily total flow, m3/s
+    - "obs/sagehen_baseflow.csv"            # + Lyne-Hollick baseflow, m3/s
+  obs_unit: "m3/s"
+  baseline_run: >
+    ex-gwf-sagehen at default parameters -- streamflow FDC NSE 0.885 PBIAS
+    +26.9%, baseflow FDC NSE 0.668 PBIAS +48.7% vs the full 1953-2026 NWIS
+    record. Model overpredicts flow and baseflow.
+
+  obs_contract:
+    record: {first: "1953-10-01", last: "2026-08-22", n_rows: 26624}
+    split_mid_date: "1990-03-13"            # blocked-temporal midpoint
+    dv_sha256: "98dfa47e50c74022578826f1041eefaab26efdb1ccc940d4d36b3f0aa45ea5e0"
+    baseflow_sha256: "f66ef7f3447d8ae4a59ac3169348ad80965dd7ee13af6feb5fe29bf9ac797ef8"
+    fdc_exceedance_pct: [1,2,5,10,15,20,25,30,40,50,60,70,75,80,85,90,95,98,99]
+
+# -----------------------------------------------------------------------------
+injection:
+  mode: runner
+
+# The dag declares streamflow + baseflow / flow_duration_curve with
+# metric_families [temporal_pattern_match, magnitude_accuracy]. calib_run.py
+# emits nse (FDC shape) + pbias (FDC volume) per var -> 4 objectives.
+targets:
+  - var: streamflow
+    weight: 1.0
+  - var: baseflow
+    weight: 1.0
+
+# =============================================================================
+# PARAMETER POOL -- the K / recharge / streambed-conductance levers the
+# groundwater head-flux literature calibrates. Each is a MULTIPLIER applied by
+# the runner and READ BACK out of the written MF6 inputs before mf6 runs.
+# =============================================================================
+parameters:
+  - name: k_low_mult
+    description: >
+      Multiplier on the low-K NPF zones (base K <= 0.05 m/d: the
+      0.005/0.01/0.02/0.03 upland / bedrock zones). Controls how fast the
+      upland groundwater drains laterally to the stream -- a primary control on
+      sustained baseflow recession.
+    type: continuous
+    units: "-"
+    default: 1.0
+    range: [0.2, 5.0]
+    transform: log
+    scope: zone
+    activation: always
+    confidence: high
+    cite: >
+      Hydraulic conductivity is the first-order aquifer calibration lever in
+      groundwater / conjunctive models (Hill & Tiedeman 2007; Niswonger et al.
+      2006 GSFLOW Sagehen application). Zoned NPF K in the shipped example.
+    address: {kind: modflow_pkg, file: "ex-gwf-sagehen.npf", note: "k/k33 zones <=0.05"}
+
+  - name: k_high_mult
+    description: >
+      Multiplier on the high-K NPF zones (base K >= 0.1 m/d: the 0.1/0.2/0.3
+      valley / alluvial zones). Controls the transmissive valley aquifer that
+      exchanges with the stream -- gaining/losing behaviour and baseflow volume.
+    type: continuous
+    units: "-"
+    default: 1.0
+    range: [0.2, 5.0]
+    transform: log
+    scope: zone
+    activation: always
+    confidence: high
+    cite: >
+      Valley/alluvial K is the transmissivity control on stream-aquifer
+      exchange (Niswonger & Prudic 2005 SFR; Hill & Tiedeman 2007).
+    address: {kind: modflow_pkg, file: "ex-gwf-sagehen.npf", note: "k/k33 zones >=0.1"}
+
+  - name: rch_mult
+    description: >
+      Multiplier on UZF infiltration (finf) in every stress period = the
+      recharge forcing. The master water-balance / volume lever: scales the
+      water entering the groundwater system and, through it, both total flow and
+      baseflow magnitude.
+    type: continuous
+    units: "-"
+    default: 1.0
+    range: [0.4, 1.5]
+    transform: identity
+    scope: global
+    activation: always
+    confidence: high
+    cite: >
+      Recharge is the dominant water-balance lever in groundwater calibration
+      and is strongly correlated with K (the classic recharge-transmissivity
+      trade-off; Hill & Tiedeman 2007). The default example overpredicts flow by
+      ~27%, so the recharge multiplier carries the volume correction.
+    address: {kind: modflow_pkg, file: "ex-gwf-sagehen.uzf", note: "finf, all periods"}
+
+  - name: sfr_kmult
+    description: >
+      Multiplier on SFR streambed hydraulic conductivity (rhk, base 0.6 m/d).
+      Sets the streambed conductance = the rate of stream-aquifer exchange per
+      reach, so it controls how readily groundwater discharges to (or the stream
+      leaks to) the aquifer -- the direct SFR-coupling baseflow lever.
+    type: continuous
+    units: "-"
+    default: 1.0
+    range: [0.1, 10.0]
+    transform: log
+    scope: global
+    activation: always
+    confidence: medium
+    cite: >
+      Streambed conductance is the SFR stream-aquifer exchange control
+      (Niswonger & Prudic 2005, MODFLOW SFR2/SFR6). Calibrated in conjunctive
+      Sagehen-type models to partition streamflow between the channel and the
+      aquifer.
+    address: {kind: modflow_pkg, file: "ex-gwf-sagehen.sfr", note: "rhk, all reaches"}
+
+# -----------------------------------------------------------------------------
+runner:
+  kind: subprocess
+  command: ["python3", "tools/calib_run.py", "--workdir", "{workdir}",
+            "--out", "{metrics_json}"]
+  metrics_file: "{metrics_json}"
+  cwd: "{ki_path}"
+  timeout: 900
+
+# -----------------------------------------------------------------------------
+strategy:
+  cost_class: moderate                # ~4-5 min per mf6 eval (399 daily periods)
+  multi_objective: true               # 2 target vars -> Pareto (streamflow vs baseflow)
+  default_algorithm: nsga2
+  staged: false                       # staged triage is single-target; MV test
+  probe_objectives: true
+  max_evaluations: 200
+  algorithm_rationale: >
+    Two distinct observed variables (streamflow, baseflow) that genuinely trade
+    off -- cutting recharge to fix the +49% baseflow bias can worsen the
+    high-flow streamflow shape, and raising aquifer K to flatten baseflow shifts
+    the gaining/losing balance -- so the engine routes to NSGA-II and reports the
+    Pareto front rather than a single scalar optimum. 4 continuous levers with
+    moderate-cost evaluations.
+
+  holdout:
+    kind: years
+    protocol: blocked_temporal
+    generalization_axis: temporal
+    calibration_window: ["1953-10-01", "1990-03-12"]
+    holdout_window: ["1990-03-13", "2026-08-22"]
+    rationale: >
+      A blocked-temporal split of the 73-year gauge record (midpoint 1990-03-13,
+      13312 days each side). The simulated FDC is fixed by the example forcing;
+      the split changes the OBSERVED FDC it is compared against, and the two
+      halves differ (calibration half is wetter: mean total 0.358 vs holdout
+      0.304 m3/s), so matching the held-out-period FDC is a genuine
+      generalization test. Split-sample tradition of Klemes 1986 / Moriasi 2015.
+    confidence: high

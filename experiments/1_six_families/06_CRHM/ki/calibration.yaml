@@ -1,0 +1,370 @@
+template_version: calib-0.1
+model_id: CRHM
+identity:
+  domain: hydrology
+  case_id: OBS:hydat
+  site: Blue River near Blue River, North Thompson, BC (52.117 N, -119.302 W); deck basin_area 272 km2;
+    3 elevation HRUs (Alpine 1923 / Forest 1546 / Valley 1070 m).
+  obs_source: hydat
+  obs_id: HYDAT:08LB038 (Blue River near Blue River)
+  obs_file: <model_server>/outputs/crhm_08lb038_blueriver/obs_08LB038.csv
+  obs_unit: m3/s
+  baseline_run: 'UNCALIBRATED (raw NASA POWER, ClimChng_precip=1.0): FULL 2006-2015 discharge NSE 0.443,
+    KGE 0.306, PBIAS -46.0%, r 0.793 (cal 0.433 / holdout 0.445); SWE vs CanSWE BCE-1E02P NSE -0.325,
+    r 0.909, PBIAS -73.1%. Genuinely POOR baseline (basin best hand-tuned deck reaches only ~0.64) ->
+    real headroom for joint discharge+SWE calibration.'
+injection:
+  mode: runner
+targets:
+- var: basinflow_s
+  weight: 1.0
+- var: SWE
+  weight: 1.0
+parameters:
+- name: obs_elev
+  type: continuous
+  default: 1800.0
+  range:
+  - 1070.0
+  - 2200.0
+  transform: identity
+  scope: global
+  activation: always
+  address:
+    kind: text_token
+    file: basin.prj
+- name: lapse_rate
+  type: continuous
+  default: 0.75
+  range:
+  - 0.4
+  - 0.98
+  transform: identity
+  scope: global
+  activation: always
+  address:
+    kind: text_token
+    file: basin.prj
+- name: ClimChng_precip
+  type: continuous
+  default: 1.0
+  range:
+  - 1.0
+  - 2.6
+  transform: identity
+  scope: global
+  activation: always
+  address:
+    kind: text_token
+    file: basin.prj
+- name: precip_elev_adj
+  type: continuous
+  default: 0.0005
+  range:
+  - 0.0
+  - 0.002
+  transform: identity
+  scope: global
+  activation: always
+  address:
+    kind: text_token
+    file: basin.prj
+- name: tmax_allrain
+  type: continuous
+  default: 2.0
+  range:
+  - 0.5
+  - 6.0
+  transform: identity
+  scope: global
+  activation: always
+  address:
+    kind: text_token
+    file: basin.prj
+- name: tmax_allsnow
+  type: continuous
+  default: 0.0
+  range:
+  - -3.0
+  - 2.0
+  transform: identity
+  scope: global
+  activation: always
+  address:
+    kind: text_token
+    file: basin.prj
+- name: snow_rain_determination
+  type: integer
+  default: 0
+  range:
+  - 0
+  - 1
+  transform: identity
+  scope: global
+  activation: always
+  address:
+    kind: text_token
+    file: basin.prj
+- name: Albedo_snow
+  type: continuous
+  default: 0.85
+  range:
+  - 0.7
+  - 0.92
+  transform: identity
+  scope: global
+  activation: always
+  address:
+    kind: text_token
+    file: basin.prj
+- name: pbsm_fetch
+  type: continuous
+  default: 2000.0
+  range:
+  - 1300.0
+  - 6000.0
+  transform: identity
+  scope: global
+  activation: always
+  address:
+    kind: text_token
+    file: basin.prj
+- name: crack_fallstat
+  type: continuous
+  default: 50.0
+  range:
+  - 10.0
+  - 90.0
+  transform: identity
+  scope: global
+  activation: always
+  address:
+    kind: text_token
+    file: basin.prj
+- name: crack_Major
+  type: continuous
+  default: 5.0
+  range:
+  - 2.0
+  - 20.0
+  transform: identity
+  scope: global
+  activation: always
+  address:
+    kind: text_token
+    file: basin.prj
+- name: evap_F_Qg
+  type: continuous
+  default: 0.05
+  range:
+  - 0.02
+  - 0.3
+  transform: identity
+  scope: global
+  activation: always
+  address:
+    kind: text_token
+    file: basin.prj
+- name: Sdmax
+  type: continuous
+  default: 20.0
+  range:
+  - 0.0
+  - 100.0
+  transform: identity
+  scope: global
+  activation: always
+  address:
+    kind: text_token
+    file: basin.prj
+- name: soil_moist_max
+  type: continuous
+  default: 250.0
+  range:
+  - 130.0
+  - 800.0
+  transform: identity
+  scope: global
+  activation: always
+  address:
+    kind: text_token
+    file: basin.prj
+- name: soil_rechr_max
+  type: continuous
+  default: 80.0
+  range:
+  - 45.0
+  - 340.0
+  transform: identity
+  scope: global
+  activation: always
+  address:
+    kind: text_token
+    file: basin.prj
+- name: rechr_ssr_K
+  type: continuous
+  default: 0.01
+  range:
+  - 0.001
+  - 5.0
+  transform: log
+  scope: global
+  activation: always
+  address:
+    kind: text_token
+    file: basin.prj
+- name: lower_ssr_K
+  type: continuous
+  default: 0.001
+  range:
+  - 0.0001
+  - 5.0
+  transform: log
+  scope: global
+  activation: always
+  address:
+    kind: text_token
+    file: basin.prj
+- name: soil_gw_K
+  type: continuous
+  default: 6.0
+  range:
+  - 0.5
+  - 30.0
+  transform: log
+  scope: global
+  activation: always
+  address:
+    kind: text_token
+    file: basin.prj
+- name: gw_max
+  type: continuous
+  default: 1500.0
+  range:
+  - 500.0
+  - 3000.0
+  transform: identity
+  scope: global
+  activation: always
+  address:
+    kind: text_token
+    file: basin.prj
+- name: gw_K
+  type: continuous
+  default: 1.0
+  range:
+  - 0.05
+  - 10.0
+  transform: log
+  scope: global
+  activation: always
+  address:
+    kind: text_token
+    file: basin.prj
+- name: Kstorage
+  type: continuous
+  default: 24.0
+  range:
+  - 4.0
+  - 75.0
+  transform: identity
+  scope: global
+  activation: always
+  address:
+    kind: text_token
+    file: basin.prj
+- name: Lag
+  type: continuous
+  default: 72.0
+  range:
+  - 12.0
+  - 240.0
+  transform: identity
+  scope: global
+  activation: always
+  address:
+    kind: text_token
+    file: basin.prj
+- name: runKstorage
+  type: continuous
+  default: 0.0
+  range:
+  - 0.0
+  - 40.0
+  transform: identity
+  scope: global
+  activation: always
+  address:
+    kind: text_token
+    file: basin.prj
+- name: ssrKstorage
+  type: continuous
+  default: 0.0
+  range:
+  - 0.0
+  - 40.0
+  transform: identity
+  scope: global
+  activation: always
+  address:
+    kind: text_token
+    file: basin.prj
+- name: gwKstorage
+  type: continuous
+  default: 50.0
+  range:
+  - 5.0
+  - 150.0
+  transform: identity
+  scope: global
+  activation: always
+  address:
+    kind: text_token
+    file: basin.prj
+- name: gwLag
+  type: continuous
+  default: 500.0
+  range:
+  - 24.0
+  - 2000.0
+  transform: identity
+  scope: global
+  activation: always
+  address:
+    kind: text_token
+    file: basin.prj
+constraints:
+- soil_rechr_max <= soil_moist_max
+- tmax_allsnow <= tmax_allrain
+runner:
+  kind: subprocess
+  command:
+  - python3
+  - tools/calib_run.py
+  - --workdir
+  - '{workdir}'
+  - --out
+  - '{metrics_json}'
+  metrics_file: '{metrics_json}'
+  cwd: '{ki_path}'
+  timeout: 900
+strategy:
+  cost_class: cheap
+  multi_objective: true
+  default_algorithm: nsga2
+  staged: false
+  max_evaluations: 500
+  holdout:
+    kind: years
+    protocol: blocked_temporal
+    grouping_key: water_year
+    generalization_axis: temporal
+    fraction: 0.5
+    calibration_window:
+    - '2006-01-01'
+    - '2010-12-31'
+    holdout_window:
+    - '2011-01-01'
+    - '2015-12-31'
+    rationale: Blocked-temporal split (Klemes 1986; Moriasi 2015); both discharge and SWE scored on the
+      same split window.

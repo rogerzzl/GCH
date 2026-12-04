@@ -1,0 +1,279 @@
+# =============================================================================
+# FSM2 SWE calibration contract — one open snow-pillow site, ~2700 m, western US
+# Condition M: no model docs available. EVERY model-related decision below
+# (parameter names, defaults, units, ranges, transforms, target name, optimizer,
+# objective, budget) comes from MY OWN PRIOR KNOWLEDGE of FSM2's source code
+# (Essery's FSM2, module PARAMETERS / the runtime &params namelist). No file was
+# read except the contract schema. Where I am uncertain I say so here.
+#
+# WHY THESE PARAMETERS (all: own prior knowledge)
+# The stated physics build is: prognostic age-decaying albedo, age/compaction
+# density, density-dependent conductivity, stability-corrected turbulence, bucket
+# hydrology, temperature-driven grain growth, linear snow-cover fraction, open
+# ground (VAI 0), all SW diffuse. At an OPEN site the daily SWE series is governed
+# first by MELT energy and second by meltwater retention. The dominant, and most
+# uncertain, melt controls in this configuration are:
+#   * the snow ALBEDO scheme (sets net shortwave, the largest melt-season flux) —
+#     asmx, asmn, Talb, tcld, tmlt, Salb;
+#   * the STABILITY-corrected turbulent exchange (sensible/latent heat over a cold
+#     open surface, and sublimation loss) — bstb;
+#   * meltwater RETENTION, which delays SWE loss and shifts the recession — Wirr.
+# Compaction/density params (rhof, rcld, rmlt, trho) and roughness (z0sn) and
+# conductivity (kfix) are deliberately LEFT FIXED: they act mainly on snow DEPTH
+# and internal temperature, are weakly identifiable from SWE alone, and freeing
+# them invites equifinality (schema rule C4). I keep 8 free params — enough to
+# span the melt-energy + retention degrees of freedom, few enough to identify from
+# 3 water years of daily SWE at one point.
+#
+# WHY EACH RANGE / UNIT (own prior knowledge of FSM2 defaults + snow physics)
+#   asmx  max albedo of fresh snow, dimensionless 0-1, default 0.80,
+#         [0.70,0.90] — physical bound on clean fresh alpine snow.
+#   asmn  min (aged/melting) albedo, dimensionless 0-1, default 0.50,
+#         [0.30,0.65] — dirty/old melting snow; kept < asmx by a constraint.
+#   Talb  albedo-decay temperature threshold, degC, default -2,
+#         [-5,0] — separates cold vs melting decay regime; near 0 by physics.
+#         Can be negative -> identity transform (log/logit invalid).
+#   tcld  cold-snow albedo decay time scale, HOURS, default 1000,
+#         [240,4800] (~10-200 d) — spans orders of magnitude -> log.
+#   tmlt  melting-snow albedo decay time scale, HOURS, default 100,
+#         [10,500] — fast decay under melt -> log.
+#   Salb  snowfall depth to restore fresh albedo, kg m-2, default 10,
+#         [2,50] — how readily new snow resets albedo -> log.
+#   bstb  atmospheric-stability adjustment parameter, dimensionless, default 5,
+#         [0,20] — 0 = neutral (no correction), larger = stronger suppression of
+#         turbulent exchange under stable conditions; linear.
+#   Wirr  irreducible liquid water content (fraction of pore space), 0-1,
+#         default 0.03, [0.01,0.10] — bucket retention; bounded fraction -> logit.
+#
+# WHY EACH TRANSFORM (own prior knowledge)
+#   Time scales and the snowfall mass (tcld,tmlt,Salb) vary multiplicatively over
+#   ~1-2 decades -> log. Wirr is a bounded (0,1) fraction -> logit. The rest are
+#   naturally linear over a narrow physical band -> identity. `transform` uses the
+#   schema enum (identity|log|logit); `transform_family` repeats my true intent.
+#
+# WHY THIS OBJECTIVE (own prior knowledge): KGE. Of the three offered metrics,
+#   NSE is dominated by the single annual peak-SWE error and rewards matching
+#   variance at the cost of a mass bias; r ignores bias and amplitude entirely.
+#   KGE decomposes into correlation + bias ratio + variability ratio, so it
+#   penalises a wrong TOTAL accumulation (bias) and wrong amplitude while still
+#   rewarding correct melt timing — the balanced target for a SWE mass series.
+#   secondary NSE and r are reported for diagnosis.
+#
+# WHY THE OPTIMIZER + BUDGET (own prior knowledge): DDS is the fixed optimizer and
+#   is well suited to this 8-D, cheap (~1 s), single-objective search; it perturbs
+#   a shrinking random subset of dimensions and needs no gradient. For ~8 free
+#   parameters a few hundred proposals reach good convergence with diminishing
+#   returns beyond that; 400 balances coverage against equifinality. This is the
+#   SEARCH proposal count only, not total model runs.
+#
+# WHY THE TARGET: FSM2 emits point snow water equivalent as SWE (kg m-2 == mm),
+#   directly comparable to the snow-pillow SWE (own prior knowledge of FSM2 output).
+#
+# INJECTION: runner mode — the runner injects each &params namelist entry by the
+#   exact NAME/VALUE written here; `address` below is documentation only.
+# =============================================================================
+
+template_version: "calib-0.1"
+model_id: FSM2
+identity:
+  domain: snow
+  binding: FSM2_default_build        # prognostic albedo, age/compaction density,
+                                     # density-dep conductivity, stability turbulence,
+                                     # bucket hydrology, grain growth, linear fsnow,
+                                     # open ground (VAI 0), diffuse SW.
+
+injection:
+  mode: runner
+
+targets:
+  - var: SWE                         # FSM2 point snow water equivalent, kg m-2 (== mm)
+    weight: 1.0
+
+objective:
+  metric: kge
+  direction: maximize
+  secondary: [nse, r]
+
+parameters:
+  - name: asmx
+    description: "Maximum albedo of fresh snow (own prior knowledge: FSM2 PARAMETERS)"
+    type: continuous
+    units: "1"
+    default: 0.80
+    range: [0.70, 0.90]
+    transform: identity
+    transform_family: linear
+    scope: global
+    tie: null
+    activation: always
+    cite: "own prior knowledge"
+    confidence: medium
+    address:
+      kind: namelist
+      file: "nlst.txt"
+      group: "params"
+      key: "asmx"
+
+  - name: asmn
+    description: "Minimum albedo of aged/melting snow (own prior knowledge: FSM2 PARAMETERS)"
+    type: continuous
+    units: "1"
+    default: 0.50
+    range: [0.30, 0.65]
+    transform: identity
+    transform_family: linear
+    scope: global
+    tie: null
+    activation: always
+    cite: "own prior knowledge"
+    confidence: medium
+    address:
+      kind: namelist
+      file: "nlst.txt"
+      group: "params"
+      key: "asmn"
+
+  - name: Talb
+    description: "Snow albedo decay temperature threshold, cold vs melting regime (own prior knowledge: FSM2 PARAMETERS)"
+    type: continuous
+    units: "degC"
+    default: -2.0
+    range: [-5.0, 0.0]
+    transform: identity
+    transform_family: linear
+    scope: global
+    tie: null
+    activation: always
+    cite: "own prior knowledge"
+    confidence: low
+    address:
+      kind: namelist
+      file: "nlst.txt"
+      group: "params"
+      key: "Talb"
+
+  - name: tcld
+    description: "Cold-snow albedo decay time scale (own prior knowledge: FSM2 PARAMETERS)"
+    type: continuous
+    units: "hour"
+    default: 1000.0
+    range: [240.0, 4800.0]
+    transform: log
+    transform_family: log
+    scope: global
+    tie: null
+    activation: always
+    cite: "own prior knowledge"
+    confidence: medium
+    address:
+      kind: namelist
+      file: "nlst.txt"
+      group: "params"
+      key: "tcld"
+
+  - name: tmlt
+    description: "Melting-snow albedo decay time scale (own prior knowledge: FSM2 PARAMETERS)"
+    type: continuous
+    units: "hour"
+    default: 100.0
+    range: [10.0, 500.0]
+    transform: log
+    transform_family: log
+    scope: global
+    tie: null
+    activation: always
+    cite: "own prior knowledge"
+    confidence: medium
+    address:
+      kind: namelist
+      file: "nlst.txt"
+      group: "params"
+      key: "tmlt"
+
+  - name: Salb
+    description: "Snowfall mass needed to restore fresh-snow albedo (own prior knowledge: FSM2 PARAMETERS)"
+    type: continuous
+    units: "kg.m-2"
+    default: 10.0
+    range: [2.0, 50.0]
+    transform: log
+    transform_family: log
+    scope: global
+    tie: null
+    activation: always
+    cite: "own prior knowledge"
+    confidence: medium
+    address:
+      kind: namelist
+      file: "nlst.txt"
+      group: "params"
+      key: "Salb"
+
+  - name: bstb
+    description: "Atmospheric stability adjustment parameter for turbulent exchange (own prior knowledge: FSM2 PARAMETERS)"
+    type: continuous
+    units: "1"
+    default: 5.0
+    range: [0.0, 20.0]
+    transform: identity
+    transform_family: linear
+    scope: global
+    tie: null
+    activation: always
+    cite: "own prior knowledge"
+    confidence: medium
+    address:
+      kind: namelist
+      file: "nlst.txt"
+      group: "params"
+      key: "bstb"
+
+  - name: Wirr
+    description: "Irreducible liquid water content of snow (bucket retention fraction) (own prior knowledge: FSM2 PARAMETERS)"
+    type: continuous
+    units: "1"
+    default: 0.03
+    range: [0.01, 0.10]
+    transform: logit
+    transform_family: logit
+    scope: global
+    tie: null
+    activation: always
+    cite: "own prior knowledge"
+    confidence: medium
+    address:
+      kind: namelist
+      file: "nlst.txt"
+      group: "params"
+      key: "Wirr"
+
+constraints:
+  - "asmn + 0.05 <= asmx"            # aged albedo must stay below fresh albedo
+
+runner:
+  kind: subprocess
+  command: ["python", "tools/calib_run.py", "--workdir", "{workdir}", "--out", "{metrics_json}"]
+  metrics_file: "{metrics_json}"
+  timeout: 900
+
+strategy:
+  cost_class: cheap                  # one 5-year FSM2 run is ~1 s
+  default_algorithm: dds
+  algorithm_rationale: >
+    DDS is the fixed optimizer and fits an 8-D, single-objective, cheap search well;
+    ~400 proposals give good convergence for this dimensionality with clear diminishing
+    returns beyond that, while limiting equifinality from a single-point SWE record.
+  max_evaluations: 400
+  holdout:
+    kind: years
+    protocol: blocked_temporal
+    fraction: 0.4
+    grouping_key: water_year
+    generalization_axis: temporal
+    rationale: >
+      Fixed protocol: calibrate on water years 2016-2018 (2015-10-01 to 2018-09-30)
+      and validate on the held-out water years 2019-2020 (2018-10-01 to 2020-09-30),
+      a contiguous blocked-temporal split (0.4 held out) appropriate for a point SWE
+      time series, so promotion reflects transfer to unseen years, not in-sample fit.
+    cite: "fixed evaluation protocol (task specification); own prior knowledge"
+    confidence: high

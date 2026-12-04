@@ -1,0 +1,661 @@
+template_version: "3.5"
+
+identity:
+  model_id: "HBV"
+  scientific_reference_version: "HBV conceptual rainfall-runoff structure (Bergström 1976; Aerts et al. 2022 lineage) as realized by the HBV-bmi reference implementation"
+  implementation:
+    id: "hbv-bmi"
+    version: "1.5.2"
+    provenance: "Python (NumPy, BMI-compatible); HBV-bmi PyPI package, model-author reference implementation of the conceptual bucket cascade — not a surrogate."
+  ki_class: "forward_model"
+  is_family_dag: false
+  language: "python"
+  license: ""
+  repo_url: "https://pypi.org/project/HBV/"
+
+boundary:
+  scope_in:
+    - "daily streamflow Q at a single catchment outlet from precipitation, potential evaporation, and mean air temperature"
+    - "internal fluxes: snowmelt, interception evaporation, transpiration, fast- and slow-reservoir discharge"
+    - "internal storages: interception, unsaturated root zone, fast, slow/groundwater, snowpack"
+    - "single-reservoir degree-day snow accumulation and melt"
+    - "triangular-lag routing of total reservoir discharge into final Q"
+  scope_out:
+    - "spatial variability — one Su storage represents the whole catchment (lumped only, no distribution)"
+    - "intermediate hydrograph points — outlet discharge only"
+    - "fractional time lag — Tlag is coerced to integer max(1, round(Tlag))"
+    - "snow refreezing, snow redistribution, rain-on-snow heat (snow is a single reservoir, no free-water/refreeze sub-store)"
+    - "canopy-resistance or advanced soil-water stress functions beyond Ea = Ep*Su/(Sumax*Ce)"
+  spatial: "0-D point"
+  temporal: "daily"
+  closure: "mass-balance"
+  notes: "Water mass-balance closes per storage: Σpr − Σ(Q + Ea + Ei) − ΔS ≈ 0, where ΔS includes snowpack Sp remaining and water still held in the Tlag convolution buffer at simulation end (these appear as legitimate residual, not error). No energy-balance closure: snowmelt is degree-day (temperature-index), not an energy budget. dt is inferred from forcing timestamp spacing (assumes uniform daily steps); the model breaks on irregular time axes."
+
+inputs:
+  forcing:
+    - category: "forcing"
+      name: "pr"
+      unit: "mm/day"
+      source_kind: "forcing"
+      model_input_format: "single NetCDF file, variable 'pr' with datetime64[ns] time dimension (mm/day)"
+      notes: "precipitation; typical humid-temperate mean 1-5 mm/day. Loader auto-scales only when a NetCDF units attr 'kg m-2 s-1' or similar is present; with no/unknown units attr NO conversion is applied and data is assumed already mm/day."
+    - category: "forcing"
+      name: "evspsblpot"
+      unit: "mm/day"
+      source_kind: "forcing"
+      model_input_format: "single NetCDF file, variable 'evspsblpot' (mm/day); loader asserts this exact variable name"
+      notes: "potential evaporation. The BMI loader asserts the name 'evspsblpot'; older 'pev'/'pet' names raise AssertionError. Drives interception evaporation Ei then residual feeds transpiration Ea within the same step."
+    - category: "forcing"
+      name: "tas"
+      unit: "degC"
+      source_kind: "forcing"
+      model_input_format: "single NetCDF file, variable 'tas' (degC), cast to float64"
+      notes: "mean air temperature; compared against fixed Tt = -0.5 degC for rain/snow split and degree-day melt. int64 causes overflow in t*dt math; cast to float64. Kelvin input silently breaks the snow routine."
+  parameters:
+    - category: "parameter"
+      name: "Imax"
+      unit: "mm"
+      source_kind: "calibrated"
+      model_input_format: "element 0 of 9-value comma-separated 'parameters' string in config.json"
+      notes: "interception reservoir capacity; typical 1-10 mm"
+    - category: "parameter"
+      name: "Ce"
+      unit: "-"
+      source_kind: "calibrated"
+      model_input_format: "element 1 of parameters string"
+      notes: "evaporation shape factor; Ea = Ep*Su/(Sumax*Ce); typical 0.1-1.0"
+    - category: "parameter"
+      name: "Sumax"
+      unit: "mm"
+      source_kind: "calibrated"
+      model_input_format: "element 2 of parameters string"
+      notes: "unsaturated root-zone capacity; typical 50-800 mm (conceptual analogue of HBV-family field capacity FC)"
+    - category: "parameter"
+      name: "Beta"
+      unit: "-"
+      source_kind: "calibrated"
+      model_input_format: "element 3 of parameters string"
+      notes: "runoff-coefficient exponent; cr = (Su/Sumax)^Beta; typical 0.5-5.0"
+    - category: "parameter"
+      name: "Pmax"
+      unit: "mm"
+      source_kind: "calibrated"
+      model_input_format: "element 4 of parameters string"
+      notes: "maximum percolation rate Su->Ss; Qus = Pmax*(Su/Sumax); typical 0.01-5.0"
+    - category: "parameter"
+      name: "Tlag"
+      unit: "d"
+      source_kind: "calibrated"
+      model_input_format: "element 5 of parameters string"
+      notes: "triangular-lag length; calibratable float silently coerced to integer >= 1 via max(1, round(Tlag)); typical 1-10"
+    - category: "parameter"
+      name: "Kf"
+      unit: "-"
+      source_kind: "calibrated"
+      model_input_format: "element 6 of parameters string"
+      notes: "fast-reservoir recession; Qf = Kf*Sf; keep in (0, 0.5]; values >1 drain reservoir below zero and Q explodes"
+    - category: "parameter"
+      name: "Ks"
+      unit: "-"
+      source_kind: "calibrated"
+      model_input_format: "element 7 of parameters string"
+      notes: "slow-reservoir recession; Qs = Ks*Ss; keep in (1e-5, 0.1]"
+    - category: "parameter"
+      name: "FM"
+      unit: "mm/degC/day"
+      source_kind: "calibrated"
+      model_input_format: "element 8 of parameters string"
+      notes: "degree-day melt factor; 0 disables melt but Sp still accumulates without bound below Tt; typical 1-3 for snowy catchments"
+  initial_conditions:
+    - category: "initial_condition"
+      name: "Si"
+      unit: "mm"
+      source_kind: "user_provided"
+      model_input_format: "element 0 of 5-value comma-separated 'initial_storage' string (default 0)"
+      notes: "interception storage at simulation start"
+    - category: "initial_condition"
+      name: "Su"
+      unit: "mm"
+      source_kind: "user_provided"
+      model_input_format: "element 1 of initial_storage string (default 100)"
+      notes: "unsaturated root-zone storage at start; out-of-equilibrium defaults cause spin-up transient"
+    - category: "initial_condition"
+      name: "Sf"
+      unit: "mm"
+      source_kind: "user_provided"
+      model_input_format: "element 2 of initial_storage string (default 0)"
+      notes: "fast-flow storage at start"
+    - category: "initial_condition"
+      name: "Ss"
+      unit: "mm"
+      source_kind: "user_provided"
+      model_input_format: "element 3 of initial_storage string (default 5)"
+      notes: "slow-flow/groundwater storage at start"
+    - category: "initial_condition"
+      name: "Sp"
+      unit: "mm SWE"
+      source_kind: "user_provided"
+      model_input_format: "element 4 of initial_storage string (default 0)"
+      notes: "snowpack storage at start; missing this 5th slot (old 4-value schema) raises a storage-length error"
+  boundary_conditions:
+    - category: "boundary_condition"
+      name: "snow on/off via FM"
+      unit: "-"
+      source_kind: "user_provided"
+      model_input_format: "FM=0 in the parameters string disables degree-day melt"
+      notes: "structural switch: with FM=0 there is no melt sink, so Sp grows without bound whenever Tmean < Tt = -0.5 degC"
+    - category: "boundary_condition"
+      name: "forcing time axis / timestep"
+      unit: "d"
+      source_kind: "user_provided"
+      model_input_format: "spacing of the first two timestamps in the NetCDF time coordinate"
+      notes: "dt is derived as (time[1]-time[0]) in days; the model assumes a uniform daily axis and all flux equations scale by dt"
+
+processes:
+  modules:
+    - name: "SnowModule"
+      role: "process_solver"
+      brief: "Partitions step precipitation into rain Pr vs snow Ps by fixed threshold Tt = -0.5 degC; accumulates snowpack Sp; computes degree-day melt M_dt = min(Sp/dt, FM*(Tmean - Tt)); folds melt back into the rain term Pr feeding interception."
+    - name: "InterceptionReservoir"
+      role: "process_solver"
+      brief: "Interception store Si filled by Pr, capped at Imax to spill effective precipitation Pe; interception evaporation Ei_dt = min(Ep, Si/dt); residual Ep then available to transpiration."
+    - name: "UnsaturatedRootZone"
+      role: "process_solver"
+      brief: "Capacity Sumax; splits Pe via runoff coefficient cr = (Su/Sumax)^Beta into fast-flow input cr*Pe and infiltration (1-cr)*Pe to Su."
+    - name: "Transpiration"
+      role: "process_solver"
+      brief: "Actual transpiration Ea_dt = Ep_residual*Su/(Sumax*Ce), hard-limited to current Su; removes water from Su."
+    - name: "Percolation"
+      role: "process_solver"
+      brief: "Linear percolation Qus = Pmax*(Su/Sumax)*dt transferring unsaturated-zone water to the slow reservoir Ss."
+    - name: "FastReservoir"
+      role: "process_solver"
+      brief: "Linear fast/storm-flow reservoir Sf; releases Qf_dt = max(Kf*Sf*dt, 0)."
+    - name: "SlowReservoir"
+      role: "process_solver"
+      brief: "Linear groundwater/baseflow reservoir Ss; releases Qs_dt = max(Ks*Ss*dt, 0); fed by percolation and the (1-cr) split."
+    - name: "FlowSummation"
+      role: "integrator"
+      brief: "Sums total unlagged reservoir discharge Q_tot_dt = Qf_dt + Qs_dt each step."
+    - name: "TimeLagRouting"
+      role: "integrator"
+      brief: "Convolves Q_tot_dt through a Tlag-length triangular/Weibull weight buffer (memory_vector) to produce the final lagged discharge Q; supports state injection by writing memory_vector elements directly."
+    - name: "BMI_driver"
+      role: "driver"
+      brief: "BMI lifecycle (initialize/update/finalize/time): loads config and forcing, advances current_timestep one daily step per update(), calls the process solvers in sequence then the lag routing; exposes get_value/set_value for mid-run state access."
+  internal_edges:
+    - from: "pr"
+      to: "SnowModule"
+      kind: "consumes_input"
+      brief: "P[t]*dt partitioned into rain Pr / snow Ps"
+    - from: "tas"
+      to: "SnowModule"
+      kind: "consumes_input"
+      brief: "Tmean vs Tt = -0.5 degC drives rain/snow split and degree-day melt"
+    - from: "evspsblpot"
+      to: "InterceptionReservoir"
+      kind: "consumes_input"
+      brief: "Ep drives interception evaporation Ei; residual feeds Transpiration"
+    - from: "SnowModule"
+      to: "Sp"
+      kind: "writes_state"
+      brief: "Ps accumulates / M_dt depletes snowpack storage Sp"
+    - from: "SnowModule"
+      to: "InterceptionReservoir"
+      kind: "invokes"
+      brief: "rain plus melt (mutated Pr term) flows into the interception store"
+    - from: "InterceptionReservoir"
+      to: "Si"
+      kind: "writes_state"
+      brief: "updates interception storage Si, capped at Imax"
+    - from: "InterceptionReservoir"
+      to: "UnsaturatedRootZone"
+      kind: "invokes"
+      brief: "effective precip Pe = max((Si-Imax)/dt, 0) passed to the runoff split"
+    - from: "UnsaturatedRootZone"
+      to: "Su"
+      kind: "writes_state"
+      brief: "infiltration (1-cr)*Pe added to unsaturated-zone storage Su"
+    - from: "UnsaturatedRootZone"
+      to: "FastReservoir"
+      kind: "invokes"
+      brief: "direct fast-flow input cr*Pe routed to Sf"
+    - from: "Transpiration"
+      to: "Su"
+      kind: "reads_state"
+      brief: "Ea drawn from and limited by current Su, then removed"
+    - from: "Percolation"
+      to: "Su"
+      kind: "reads_state"
+      brief: "percolation flux scales with Su/Sumax"
+    - from: "Percolation"
+      to: "SlowReservoir"
+      kind: "invokes"
+      brief: "Qus = Pmax*(Su/Sumax)*dt transferred into Ss"
+    - from: "FastReservoir"
+      to: "Sf"
+      kind: "writes_state"
+      brief: "updates fast storage Sf and releases Qf_dt"
+    - from: "SlowReservoir"
+      to: "Ss"
+      kind: "writes_state"
+      brief: "updates slow storage Ss and releases Qs_dt"
+    - from: "FastReservoir"
+      to: "FlowSummation"
+      kind: "invokes"
+      brief: "Qf_dt contributes to Q_tot_dt"
+    - from: "SlowReservoir"
+      to: "FlowSummation"
+      kind: "invokes"
+      brief: "Qs_dt contributes to Q_tot_dt"
+    - from: "FlowSummation"
+      to: "TimeLagRouting"
+      kind: "invokes"
+      brief: "Q_tot_dt distributed across the Tlag weight buffer"
+    - from: "TimeLagRouting"
+      to: "Q"
+      kind: "produces_output"
+      brief: "head element of the memory_vector buffer becomes the final lagged discharge Q"
+    - from: "BMI_driver"
+      to: "FlowSummation"
+      kind: "invokes"
+      brief: "update() advances one daily step, invoking all process solvers in order then the lag routing"
+
+states:
+  variables:
+    - name: "Si"
+      unit: "mm"
+      role: "prognostic"
+    - name: "Su"
+      unit: "mm"
+      role: "prognostic"
+    - name: "Sf"
+      unit: "mm"
+      role: "prognostic"
+    - name: "Ss"
+      unit: "mm"
+      role: "prognostic"
+    - name: "Sp"
+      unit: "mm SWE"
+      role: "prognostic"
+    - name: "memory_vector"
+      unit: "mm/d"
+      role: "prognostic"
+    - name: "Q_tot_dt"
+      unit: "mm/d"
+      role: "diagnostic"
+    - name: "M_dt"
+      unit: "mm/d"
+      role: "diagnostic"
+    - name: "Ea_dt"
+      unit: "mm/d"
+      role: "diagnostic"
+    - name: "Ei_dt"
+      unit: "mm/d"
+      role: "diagnostic"
+  provenance: "populated"
+
+outputs:
+  - var: "Q"
+    validation_rank: 1
+    unit: "mm/d"
+    description: "final catchment-outlet streamflow after Tlag triangular convolution — the primary model output"
+    emitted_in: "BMI get_value('Q') per step; written to a parsed discharge time-series CSV"
+    observability:
+      comparable_obs_shapes:
+        - obs_shape: "point_time_series"
+          comparison_mode: "time_series_comparison"
+          metric_families:
+            - "temporal_pattern_match"
+            - "magnitude_accuracy"
+          determining_metric: "nse"
+          caveats:
+            - "compare against gauged discharge at the SAME outlet; obs in m3/s must be converted to mm/day using catchment area before comparison"
+            - "drop at least the first spin-up year before scoring; arbitrary initial storages bias the first 30-60 days"
+            - "BMI advances steps 0..N-1 producing N-1 values; align sim Q to forcing time[1:1+n_steps] to avoid a 1-day off-by-one"
+        - obs_shape: "point_snapshot"
+          comparison_mode: "scalar_comparison"
+          metric_families:
+            - "magnitude_accuracy"
+          determining_metric: "pbias"
+          caveats:
+            - "single-instant comparison is weak for a routed discharge; prefer the time-series shape"
+      detrending_options:
+        - "none"
+  - var: "Q_tot_dt"
+    validation_rank: 2
+    unit: "mm/d"
+    description: "total catchment water discharge from the conceptual reservoirs before lag routing (Qf_dt + Qs_dt)"
+    emitted_in: "BMI get_value('Q_tot_dt')"
+    observability:
+      comparable_obs_shapes:
+        - obs_shape: "point_time_series"
+          comparison_mode: "time_series_comparison"
+          metric_families:
+            - "temporal_pattern_match"
+          determining_metric: "nse"
+          caveats:
+            - "unlagged internal flux; not directly comparable to gauged discharge, which corresponds to the lagged Q"
+      detrending_options:
+        - "none"
+  - var: "Qf_dt"
+    validation_rank: 5
+    unit: "mm/d"
+    description: "fast/storm-flow water discharge from the upper conceptual reservoir (Kf*Sf)"
+    emitted_in: "BMI get_value('Qf_dt')"
+    observability:
+      comparable_obs_shapes:
+        - obs_shape: "point_time_series"
+          comparison_mode: "time_series_comparison"
+          metric_families:
+            - "temporal_pattern_match"
+          determining_metric: "nse"
+          caveats:
+            - "internal flux; observable only via hydrograph separation, not a direct gauge"
+      detrending_options:
+        - "none"
+  - var: "Qs_dt"
+    validation_rank: 3
+    unit: "mm/d"
+    description: "slow/baseflow groundwater discharge from the lower conceptual reservoir (Ks*Ss)"
+    emitted_in: "BMI get_value('Qs_dt')"
+    observability:
+      comparable_obs_shapes:
+        - obs_shape: "point_time_series"
+          comparison_mode: "time_series_comparison"
+          metric_families:
+            - "temporal_pattern_match"
+          determining_metric: "nse"
+          caveats:
+            - "internal baseflow component; comparable only to recession/baseflow-separation estimates, not a direct gauge"
+      detrending_options:
+        - "none"
+  - var: "Ea_dt"
+    validation_rank: 4
+    unit: "mm/d"
+    description: "actual plant transpiration of soil water from the unsaturated root zone"
+    emitted_in: "BMI get_value('Ea_dt')"
+    observability:
+      comparable_obs_shapes:
+        - obs_shape: "point_time_series"
+          comparison_mode: "time_series_comparison"
+          metric_families:
+            - "temporal_pattern_match"
+            - "magnitude_accuracy"
+          determining_metric: "nse"
+          caveats:
+            - "comparable to flux-tower or remote-sensing ET only at compatible support; depends on the PET method used to drive the model"
+      detrending_options:
+        - "none"
+  - var: "M_dt"
+    validation_rank: 6
+    unit: "mm/d"
+    description: "degree-day snowmelt flux"
+    emitted_in: "BMI get_value('M_dt')"
+    observability:
+      comparable_obs_shapes:
+        - obs_shape: "point_time_series"
+          comparison_mode: "time_series_comparison"
+          metric_families:
+            - "temporal_pattern_match"
+            - "timing_accuracy"
+          determining_metric: "nse"
+          caveats:
+            - "single-reservoir degree-day melt; melt timing rather than magnitude is the meaningful target"
+      detrending_options:
+        - "none"
+  - var: "Sp"
+    validation_rank: 7
+    unit: "mm SWE"
+    description: "snowpack storage (snow water equivalent) at end of step"
+    emitted_in: "BMI get_value('Sp')"
+    observability:
+      comparable_obs_shapes:
+        - obs_shape: "point_time_series"
+          comparison_mode: "time_series_comparison"
+          metric_families:
+            - "temporal_pattern_match"
+            - "timing_accuracy"
+          determining_metric: "nse"
+          caveats:
+            - "compare to point SWE observations; lumped single-reservoir snow has no refreeze or free-water store, so peak SWE and melt-out timing are the defensible targets"
+      detrending_options:
+        - "none"
+  # MULTI-VARIABLE CALIBRATION alias of the snowpack state Sp (BMI get_value('Sp')),
+  # exposed under the conventional name SWE so a joint discharge+snow calibration can
+  # target it. magnitude_accuracy is ADDED to the snow families here (the base Sp block
+  # keeps only temporal+timing because a lumped basin-mean vs a high-elevation point
+  # pillow is a known SCALE mismatch); the Moyie 08NH120 / CanSWE BCE-2C10P case scores
+  # SWE on magnitude+timing per the multi-variable task, with that scale caveat recorded
+  # in the runner's __kdt__ and the calibration.yaml identity block. Emitted value is
+  # identical to Sp (same BMI state), so this is an alias, not a new physical variable.
+  - var: "SWE"
+    validation_rank: 7
+    unit: "mm SWE"
+    description: "snow water equivalent (alias of the snowpack storage state Sp) for multi-variable calibration against a point snow pillow"
+    emitted_in: "BMI get_value('Sp')"
+    observability:
+      comparable_obs_shapes:
+        - obs_shape: "point_time_series"
+          comparison_mode: "time_series_comparison"
+          metric_families:
+            - "magnitude_accuracy"
+            - "temporal_pattern_match"
+            - "timing_accuracy"
+          determining_metric: "nse"
+          caveats:
+            - "lumped basin-mean SWE vs a high-elevation point pillow (BCE-2C10P, 1835 m) is a support/scale mismatch; magnitude is scored but a persistent low bias is expected and is NOT a model error"
+      detrending_options:
+        - "none"
+  - var: "Su"
+    validation_rank: 8
+    unit: "mm"
+    description: "unsaturated root-zone (soil moisture) storage at end of step"
+    emitted_in: "BMI get_value('Su')"
+    observability:
+      comparable_obs_shapes:
+        - obs_shape: "point_time_series"
+          comparison_mode: "time_series_comparison"
+          metric_families:
+            - "temporal_pattern_match"
+          determining_metric: "nse"
+          caveats:
+            - "conceptual bucket storage in mm; comparable to soil-moisture anomalies/dynamics, not to absolute volumetric soil moisture"
+      detrending_options:
+        - "none"
+
+influence:
+  edges:
+    - from: "Sumax"
+      to: "Q"
+      sensitivity_grade: HIGH
+      basis: cross_family_model_literature
+      lever_type: parameter
+      applicability: "runoff-volume; Sumax is this implementation's analogue of HBV-family soil field capacity FC"
+      citations:
+        - "abebe2010_hbv_sensitivity"
+        - "khorashadizadeh2019_six_methods_hbv"
+        - "li2014_identifiability_nwchina"
+    - from: "Beta"
+      to: "Q"
+      sensitivity_grade: HIGH
+      basis: cross_family_model_literature
+      lever_type: parameter
+      applicability: "runoff-volume / recharge partitioning; same BETA exponent across the HBV family"
+      citations:
+        - "abebe2010_hbv_sensitivity"
+        - "khorashadizadeh2019_six_methods_hbv"
+    - from: "Beta"
+      to: "Qf_dt"
+      sensitivity_grade: MEDIUM
+      basis: cross_family_model_literature
+      lever_type: parameter
+      applicability: "high-flow; DYNIA shows BETA also influences storm-period recharge feeding peaks"
+      citations:
+        - "abebe2010_hbv_sensitivity"
+    - from: "Ks"
+      to: "Qs_dt"
+      sensitivity_grade: HIGH
+      basis: cross_family_model_literature
+      lever_type: parameter
+      applicability: "low-flow/baseflow recession; Ks is the lower-zone recession analogue of HBV-family K2"
+      citations:
+        - "seibert1997_hbv_uncertainty"
+        - "li2014_identifiability_nwchina"
+    - from: "Kf"
+      to: "Qf_dt"
+      sensitivity_grade: HIGH
+      basis: cross_family_model_literature
+      lever_type: parameter
+      applicability: "high-flow; Kf is the fast/upper-zone recession analogue of HBV-family K1"
+      citations:
+        - "abebe2010_hbv_sensitivity"
+        - "seibert1997_hbv_uncertainty"
+    - from: "Pmax"
+      to: "Qs_dt"
+      sensitivity_grade: MEDIUM
+      basis: cross_family_model_literature
+      lever_type: parameter
+      applicability: "low-flow; Pmax is the percolation-rate analogue of HBV-family PERC controlling baseflow recharge"
+      citations:
+        - "seibert1997_hbv_uncertainty"
+        - "khorashadizadeh2019_six_methods_hbv"
+    - from: "Ce"
+      to: "Q"
+      sensitivity_grade: MEDIUM
+      basis: cross_family_model_literature
+      lever_type: parameter
+      applicability: "runoff-volume; Ce sets the soil-moisture/ET threshold for actual evaporation, analogue of HBV-family LP"
+      citations:
+        - "abebe2010_hbv_sensitivity"
+        - "khorashadizadeh2019_six_methods_hbv"
+    - from: "Tlag"
+      to: "Q"
+      sensitivity_grade: MEDIUM
+      basis: cross_family_model_literature
+      lever_type: parameter
+      applicability: "high-flow timing/peak attenuation; Tlag is the triangular-routing analogue of HBV-family MAXBAS"
+      citations:
+        - "khorashadizadeh2019_six_methods_hbv"
+        - "wamiruvu2022_hbv_sensitivity"
+    - from: "FM"
+      to: "Q"
+      sensitivity_grade: MEDIUM
+      basis: cross_family_model_literature
+      lever_type: parameter
+      applicability: "runoff-volume in snow-influenced catchments only; FM is the degree-day-melt analogue of HBV-family CFMAX, poorly identified in non-snow basins"
+      citations:
+        - "seibert1997_hbv_uncertainty"
+        - "li2014_identifiability_nwchina"
+  citation_index:
+    abebe2010_hbv_sensitivity:
+      short_citation: "Abebe et al. 2010"
+      doi: "10.1016/j.jhydrol.2010.06.007"
+      note: "HBV sensitivity/uncertainty on Leaf River (MOSCEM + Monte-Carlo identifiability + DYNIA); FC/BETA control volume, fast-storage params control high flow."
+    seibert1997_hbv_uncertainty:
+      short_citation: "Seibert 1997"
+      doi: "10.2166/nh.1998.15"
+      note: "HBV parameter uncertainty / equifinality; recession (K) parameters well-identified, snow and soil-moisture parameters poorly identified."
+    khorashadizadeh2019_six_methods_hbv:
+      short_citation: "Khorashadi Zadeh et al. 2019"
+      doi: "10.3390/w11051062"
+      note: "Six global SA methods (Sobol, eFAST, Morris, LH-OAT, RSA, PAWN) on GR4J/Hymod/HBV (Bagmati, Dapoling-Wangjiaba); soil-moisture FC/BETA and recession params dominate streamflow."
+    li2014_identifiability_nwchina:
+      short_citation: "Li et al. 2014"
+      doi: "10.1186/s13717-014-0014-9"
+      note: "Monte-Carlo identifiability of an HBV-type semi-distributed model in a NW-China headwater; FC/BETA and recession params well identified, snow/routing params weakly identified."
+    wamiruvu2022_hbv_sensitivity:
+      short_citation: "Mngereza et al. 2022"
+      doi: "10.1016/j.jhydrol.2022.100888"
+      note: "OAT sensitivity + Monte-Carlo identifiability of HBV across the Wami Ruvu basin; seven parameters significantly influence streamflow, sensitivity objective- and catchment-dependent."
+
+safety:
+  hazards:
+    - id: "weather_precip_subdaily_not_summed"
+      kind: "weather_file_semantic"
+      description: "Precipitation left at sub-daily (e.g. mm/3-hour) timestep instead of summed to mm/day inflates Q (~8x for 3-hourly), silently."
+      severity: "silent"
+    - id: "weather_precip_flux_units"
+      kind: "weather_file_semantic"
+      description: "Precipitation in kg m-2 s-1 (CF flux) read as mm/day gives near-zero Q; must multiply by 86400."
+      severity: "silent"
+    - id: "weather_temperature_kelvin"
+      kind: "weather_file_semantic"
+      description: "Temperature in Kelvin compared to Tt = -0.5 degC breaks the snow routine — Sp accumulates and never melts."
+      severity: "silent"
+    - id: "weather_pet_radiation_units"
+      kind: "weather_file_semantic"
+      description: "Potential ET in MJ m-2 day-1 or W m-2 instead of mm/day inflates Ea and under-estimates Q; divide by latent heat (~2.45)."
+      severity: "silent"
+    - id: "weather_pet_variable_name"
+      kind: "weather_file_semantic"
+      description: "PET forcing variable named 'pev'/'pet' rather than 'evspsblpot' — the loader asserts the exact name and aborts."
+      severity: "fatal"
+    - id: "weather_missing_time_coord"
+      kind: "weather_file_semantic"
+      description: "Forcing NetCDF lacking a datetime64 'time' coordinate/dimension fails the loader assertion."
+      severity: "fatal"
+    - id: "bmi_unknown_output_variable"
+      kind: "control_semantic"
+      description: "BMI get_value/set_value with a name not in the HBV-bmi variable dictionary (DICT_VAR_UNITS) raises ValueError 'Unknown variable'; names are case-sensitive (e.g. 'discharge'/'Qtot'/'snow' are invalid — use 'Q','Q_tot_dt','Sp')."
+      severity: "fatal"
+    - id: "param_count_not_nine"
+      kind: "control_semantic"
+      description: "Parameters string with 8 values (missing FM) raises IndexError at index 8; the vector must be exactly 9 in order Imax,Ce,Sumax,Beta,Pmax,Tlag,Kf,Ks,FM."
+      severity: "fatal"
+    - id: "storage_count_not_five"
+      kind: "initial_condition_semantic"
+      description: "Initial-storage string with 4 values (old schema missing Sp) yields wrong-length storage; must be 5 in order Si,Su,Sf,Ss,Sp."
+      severity: "fatal"
+    - id: "recession_coeff_out_of_unit_range"
+      kind: "numerical_instability"
+      description: "Kf or Ks outside [0,1]: Qf=Kf*Sf with Kf>1 drains the reservoir below zero past the max(x,0) floor and Q explodes to O(1e6) mm/day."
+      severity: "fatal_or_silent"
+    - id: "tlag_fractional_silently_quantised"
+      kind: "control_semantic"
+      description: "Fractional or <1 Tlag is silently coerced to max(1, round(Tlag)), quantising the routing without warning."
+      severity: "silent"
+    - id: "snow_unbounded_without_melt"
+      kind: "control_semantic"
+      description: "With FM=0 (snow disabled) there is no melt sink, so Sp grows without bound whenever Tmean < Tt = -0.5 degC, hiding water in the snowpack."
+      severity: "silent"
+    - id: "internal_clamps_mask_water_balance"
+      kind: "numerical_instability"
+      description: "Undocumented internal clamps (M_dt<=Sp/dt, Ea<=Su, Ei<=Si/dt, Qf/Qs floored at 0) keep fluxes physical but can silently absorb upstream forcing errors into the water balance."
+      severity: "silent"
+    - id: "state_roundtrip_reinitialises_all"
+      kind: "control_semantic"
+      description: "Any BMI set_value re-runs set_pars/set_storage from the internal dict, so writing one variable silently re-initialises ALL parameters/storages — a data-assimilation desync hazard."
+      severity: "silent"
+  validation_limits:
+    - "lumped 0-D: cannot represent within-catchment spatial variability or intermediate hydrograph points (outlet discharge only)"
+    - "daily timestep (dt inferred from forcing spacing): cannot resolve sub-daily flood dynamics and breaks on irregular time axes"
+    - "single-reservoir degree-day snow has no refreeze, free-water retention, or rain-on-snow energy; snow-rich maritime regimes are poorly represented"
+    - "uncalibrated runs are expected to score poorly; the model requires catchment-specific calibration plus >=1 spin-up year"
+  warnings:
+    - "At least one full water year of spin-up is required before scoring; default storages (Su=100, Ss=5) start out of equilibrium and bias the first 30-60 days."
+    - "BMI update() past the end of the forcing is a silent no-op that freezes state — count exactly int(round((end-start)/dt)) steps; the series produces N-1 Q values for N forcing points."
+    - "Output alignment: the first BMI output corresponds to forcing time[1]; align sim Q to time[1:1+n_steps] or Q appears shifted one day versus precipitation."
+    - "Snow remaining in Sp and water in the Tlag buffer at simulation end appear as legitimate water-balance residual, not bugs; do not chase them as unit errors before checking forcing."
+    - "memory_vector indices are 0-based and bounded by Tlag (valid 0..Tlag-1); requesting index Tlag raises IndexError."
+  assumptions:
+    - statement: "This dag describes the HBV-bmi v1.5.2 reference implementation; its parameter set (Imax, Ce, Sumax, Beta, Pmax, Tlag, Kf, Ks, FM) and single-reservoir snow differ from the SMHI/wflow_hbv/HBV-light lineages (TT, CFMAX, FC, BETA, K1/K2, PERC, MAXBAS) described in the general docs."
+      scope: "identity, inputs.parameters, processes"
+      source: "HBV-bmi HBV_bmi.py set_pars/set_storage and HBV model SKILL documentation"
+      status: "adopted"
+    - statement: "The rain/snow threshold and melt-onset temperature is a fixed internal constant Tt = -0.5 degC (not a calibratable parameter), set in initialize() with a source comment noting it can range -1 to 1."
+      scope: "SnowModule rain/snow partition and degree-day melt"
+      source: "HBV-bmi HBV_bmi.py initialize() (self.Tt = -0.5)"
+      status: "adopted"
+    - statement: "Degree-day melt follows M_dt = min(Sp/dt, FM*(Tmean - Tt)); the exact form is read from the source melt expression and FM/Tt roles rather than a single documented equation."
+      scope: "SnowModule"
+      source: "HBV-bmi HBV_bmi.py snowmelt block"
+      status: "adopted"
+    - statement: "Closure is water mass-balance only (per-storage bucket cascade); snowmelt is temperature-index, so there is no surface energy-balance closure."
+      scope: "boundary.closure, whole-model water balance"
+      source: "Bergström 1976 HBV conceptual structure and HBV-bmi flux equations"
+      status: "adopted"
+    - statement: "Published HBV sensitivity rankings are mapped onto this implementation's parameter names by conceptual role (FC->Sumax, BETA->Beta, K2->Ks, K1->Kf, PERC->Pmax, LP->Ce, MAXBAS->Tlag, CFMAX->FM); evidence is therefore cross-family rather than on this exact binding."
+      scope: "influence.edges"
+      source: "Abebe et al. 2010; Seibert 1997; Khorashadi Zadeh et al. 2019; Li et al. 2014; Mngereza et al. 2022"
+      status: "tentative"

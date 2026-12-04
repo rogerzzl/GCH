@@ -1,0 +1,10 @@
+>>> HBV: KDT_CALIB_PROTECT=Q:temporal_pattern_match,Q:magnitude_accuracy
+>>> HBV: budget = agent-declared max_evaluations = 500
+>>> HBV: convention headline_objectives = {"Q": [["nse", 0.5], ["pbias", 15.0]], "SWE": [["nse", 0.0]]}
+  [calib] front-select[protect]: member #24 keeps ['Q:magnitude_accuracy', 'Q:temporal_pattern_match'] admissible (tier A:protected-all-pass); committing as protected knee (not-promotable)
+>>> HBV DONE status=completed promotable=False -> <study_workspace>/hbv_mv/rerun_conv_report.json
+    {"objective": "Q:temporal_pattern_match", "holdout_loss": 0.4581557932573197, "ok": true, "baseline_holdout_loss": 0.5742477091889502, "beats_baseline": true}
+    {"objective": "Q:magnitude_accuracy", "holdout_loss": 0.13363307047514789, "ok": true, "baseline_holdout_loss": 0.2857977700336103, "beats_baseline": true}
+    {"objective": "SWE:magnitude_accuracy", "holdout_loss": 0.11428137982532645, "ok": true, "baseline_holdout_loss": 0.12154099008879682, "beats_baseline": true}
+    {"objective": "SWE:temporal_pattern_match", "holdout_loss": 0.10676789010366539, "ok": false, "baseline_holdout_loss": 0.10312930572130896, "beats_baseline": false}
+    {"objective": "SWE:timing_accuracy", "holdout_loss": 0.2533333333333333, "ok": true, "baseline_holdout_loss": 0.2533333333333333, "beats_baseline": true}

@@ -1,0 +1,259 @@
+# =============================================================================
+# HBV multi-variable calibration contract — discharge + SWE @ Moyie River
+#
+#   case_id   OBS:hydat:08NH120 + CanSWE:BCE-2C10P
+#   site      MOYIE RIVER ABOVE NEGRO CREEK, British Columbia, Canada
+#             (49.4221 N, -115.9413 W); HYDAT gross drainage area 239 km2 —
+#             a snow-influenced mountain basin with a co-located CanSWE pillow.
+#   VAR 1     discharge — dag var `Q` (mm/d) vs HYDAT 08NH120 daily flow,
+#             obs_shape point_time_series, families {temporal_pattern_match(NSE),
+#             magnitude_accuracy(PBIAS)}.
+#   VAR 2     SWE — dag var `SWE` (alias of the BMI snowpack state Sp, mm) vs
+#             CanSWE snow pillow BCE-2C10P "MOYIE MOUNTAIN - PILLOW" (1835 m),
+#             obs_shape point_time_series, families {magnitude_accuracy(PBIAS),
+#             temporal_pattern_match(NSE), timing_accuracy(day_bias)}.
+#   forcing   NASA POWER daily 2004-2015 at the basin centroid, FAO-56 PM PET
+#             (tools/convert_forcing_to_hbv.py). 2004-2005 = spin-up.
+#
+# WHY SWE IS THE SECOND VARIABLE (literature). The degree-day snow routine is the
+# least-constrained part of HBV under discharge alone (Parajka & Bloschl 2008 use
+# discharge + snow-cover; Seibert & Vis 2012 note snow parameters are weakly
+# identified from streamflow). Moyie is snow-influenced, so a co-located snow
+# pillow directly constrains FM (CFMAX) and TT — the two degree-day snow knobs
+# this HBV-bmi variant exposes.
+#
+# SCALE CAVEAT (recorded, never hidden). HBV is LUMPED: its Sp is a basin-mean
+# SWE, compared against a single HIGH-ELEVATION point pillow (1835 m). A
+# persistent low magnitude bias is EXPECTED and is a support/scale mismatch, not
+# a model error. Nothing is rescaled to hide it; PBIAS is scored and reported.
+#
+# COMMISSIONED (live, this scratch KI copy, the real HBV package):
+#  * SCORING RUNS THE REAL MODEL. Default vector: cal 2006-2010 Q NSE 0.5038
+#    (PBIAS -23.4%), SWE NSE 0.8765 (PBIAS -17.3%, r 0.963, peak-day bias +10.4 d);
+#    holdout 2011-2015 Q NSE 0.4258 (PBIAS -28.6%), SWE NSE 0.8969 (PBIAS -12.2%,
+#    r 0.962). The lumped HBV Sp already tracks the pillow well (r ~0.96).
+#  * INJECTION IS LIVE, and BOTH variables MOVE. A perturbed vector
+#    (FM 6, TT -1.5, Pmax 3, Beta 1.3, Ks 0.05, ...) takes cal Q NSE 0.5038 ->
+#    0.6144 (PBIAS -23.4% -> -0.2%) while SWE trades the other way (NSE 0.8765 ->
+#    0.7479, PBIAS -17.3% -> -33.2%, peak-day bias +10.4 -> +1.8 d) — the genuine
+#    snow<->streamflow tension a joint calibration must navigate.
+#  * All 10 parameters (9 config + TT) read back write==read (rel_tol 1e-9): the 9
+#    from the config.json the BMI opens, TT from run_hbv's tt_applied echo.
+#  * KDT_CALIB_SPLIT honoured: calibration -> 2006-2010, holdout -> 2011-2015,
+#    unset -> full 2006-2015; BOTH variables scored on the same split window.
+#
+# NOTE ON MISSING SNOW PARAMETERS. This HBV-bmi implementation's snow store is a
+# SINGLE reservoir with no free-water / refreeze sub-store, so it has NO
+# snowfall-correction (SFCF), liquid-water-holding (CWH) or refreeze (CFR)
+# parameter. Only FM (CFMAX) and TT are calibratable snow knobs here — stated
+# honestly rather than stubbed.
+# =============================================================================
+template_version: "calib-0.1"
+model_id: HBV
+
+identity:
+  domain: hydrology
+  binding: >
+    HBV-bmi (the `HBV` PyPI package, ewatercycle lineage) — lumped conceptual
+    bucket model with a degree-day snow routine, 9 config parameters
+    (Imax,Ce,Sumax,Beta,Pmax,Tlag,Kf,Ks,FM) plus the rain/snow threshold Tt,
+    daily steps, run via tools/run_hbv.py over 2004-2015 (2004-2005 spin-up).
+  case_id: "OBS:hydat:08NH120+CanSWE:BCE-2C10P"
+  site: >
+    Moyie River above Negro Creek, BC, Canada (49.4221 N, -115.9413 W),
+    239 km2 gross drainage, snow-influenced mountain basin; snowmelt freshet
+    peaking ~67-70 m3/s, sustained low winter baseflow.
+  obs_source: "hydat + canswe"
+  obs_id: "HYDAT:08NH120 (MOYIE RIVER ABOVE NEGRO CREEK) + CanSWE:BCE-2C10P (MOYIE MOUNTAIN - PILLOW, 1835 m)"
+  obs_unit: "Q: m3/s (->mm/d, area 239 km2); SWE: mm"
+  forcing: >
+    NASA POWER daily 2004-2015 at (49.42215, -115.94129), FAO-56 PM PET, built
+    by tools/convert_forcing_to_hbv.py and staged read-only (sha256-pinned by the
+    runner). mean pr 2.32 mm/d, mean PET 1.54 mm/d, mean tas 0.14 degC.
+  baseline_run: >
+    Uncalibrated generic cold-mountain HBV default vector (Imax 2, Ce 0.5,
+    Sumax 250, Beta 2, Pmax 1.5, Tlag 2, Kf 0.05, Ks 0.02, FM 3, TT -0.5):
+    cal Q NSE 0.5038 / SWE NSE 0.8765, holdout Q NSE 0.4258 / SWE NSE 0.8969.
+
+# INJECTION MODE = runner. HBV-bmi packs its 9 parameters into a single CSV
+# string inside a config.json regenerated from a template every run, and TT is
+# not in that string at all — so no generic per-field applicator can address
+# them. tools/calib_run_moyie_mv.py injects the model's own way (build_hbv_config
+# for the 9, run_hbv(tt=) for TT), reads all 10 back, and scores both variables.
+injection:
+  mode: runner
+
+targets:
+  - var: Q       # VAR 1: discharge (HYDAT 08NH120)
+    weight: 1.0
+  - var: SWE     # VAR 2: snow water equivalent (CanSWE BCE-2C10P); MULTI-VARIABLE
+    weight: 1.0
+
+# =============================================================================
+# PARAMETER POOL — the 9 HBV-bmi config parameters + TT (rain/snow threshold).
+# Ranges are the literature HBV calibration bands (Seibert 1997/2012 style),
+# snow-appropriate for a cold mountain basin. DEFAULTS are the uncalibrated
+# generic vector above (NOT tuned to this basin) — the honest baseline the
+# holdout gate compares against.
+# =============================================================================
+parameters:
+  - name: Imax
+    description: "maximum interception storage (mm)"
+    type: continuous
+    units: "mm"
+    default: 2.0
+    range: [0.5, 6.0]
+    transform: identity
+    confidence: low
+    cite: "HBV interception store; minor lever for a snow-dominated basin."
+
+  - name: Ce
+    description: "evaporation scaling: Ea = Ep * Su/(Sumax*Ce)"
+    type: continuous
+    units: "-"
+    default: 0.5
+    range: [0.2, 1.0]
+    transform: identity
+    confidence: medium
+    cite: >
+      Lower bound kept at 0.2 (not 0.1) so the calibrator cannot pin Ce on a
+      floor that licenses Ea>Ep — the documented HBV-bmi AET/PET failure mode
+      (triplet hbv_dt_027). With FAO-56 PM PET the default-vector AET/PET is 0.73,
+      well clear.
+
+  - name: Sumax
+    description: "maximum unsaturated root-zone (soil moisture) storage (mm)"
+    type: continuous
+    units: "mm"
+    default: 250.0
+    range: [50.0, 600.0]
+    transform: identity
+    confidence: medium
+    cite: "HBV field-capacity analogue; the dominant ET-vs-runoff volume lever (FC/BETA family)."
+
+  - name: Beta
+    description: "runoff-nonlinearity exponent: Cr = (Su/Sumax)^Beta"
+    type: continuous
+    units: "-"
+    default: 2.0
+    range: [1.0, 5.0]
+    transform: identity
+    confidence: medium
+    cite: "HBV BETA; controls the fast-runoff generation curve — well-identified from discharge."
+
+  - name: Pmax
+    description: "max percolation Su->Ss: Qus = Pmax*(Su/Sumax)"
+    type: continuous
+    units: "mm/d"
+    default: 1.5
+    range: [0.1, 4.0]
+    transform: identity
+    confidence: medium
+    cite: "Percolation to the slow store; sets the baseflow/quickflow split."
+
+  - name: Tlag
+    description: "triangular transfer-function lag (days); HBV-bmi rounds to an integer >=1"
+    type: continuous
+    units: "d"
+    default: 2.0
+    range: [1.0, 5.0]
+    transform: identity
+    confidence: low
+    cite: "Routing lag for a small 239 km2 basin; HBV-bmi set_tlag rounds to int>=1."
+
+  - name: Kf
+    description: "fast-reservoir recession: Qf = Kf*Sf"
+    type: continuous
+    units: "1/d"
+    default: 0.05
+    range: [0.01, 0.4]
+    transform: identity
+    confidence: medium
+    cite: "Fast-reservoir recession constant; shapes the freshet limb."
+
+  - name: Ks
+    description: "slow-reservoir recession: Qs = Ks*Ss"
+    type: continuous
+    units: "1/d"
+    default: 0.02
+    range: [0.001, 0.1]
+    transform: log
+    confidence: medium
+    cite: >
+      Slow/baseflow recession; log-transformed (spans ~2 decades). Well-identified
+      from winter recession — the recession (K) params are the identifiable ones
+      (Uhlenbrook 1999, Seibert 1997).
+
+  # ---- DEGREE-DAY SNOW PARAMETERS (the SWE-constrained levers) --------------
+  - name: FM
+    description: "degree-day melt factor (CFMAX): M = FM*(Tmean - Tt)"
+    type: continuous
+    units: "mm/degC/d"
+    default: 3.0
+    range: [1.0, 8.0]
+    transform: identity
+    confidence: high
+    cite: >
+      HBV-bmi's CFMAX analogue and the primary melt-energy control — the classic
+      snow parameter that is poorly identified from discharge alone and that a
+      co-located SWE pillow constrains (Parajka & Bloschl 2008; Seibert & Vis
+      2012). Range 1-8 mm/degC/d spans the cold-region CFMAX envelope; the base
+      1-3 note in the dag is extended upward because commissioning showed cal Q
+      NSE still rising at FM 6.
+
+  - name: TT
+    description: "rain/snow threshold temperature (deg C); HBV-bmi's Tt, injected via run_hbv(tt=)"
+    type: continuous
+    units: "degC"
+    default: -0.5
+    range: [-2.0, 2.0]
+    transform: identity
+    confidence: high
+    cite: >
+      HBV-bmi hardcodes Tt=-0.5 (its own comment: "Can be between -1 to 1"); it is
+      the second degree-day snow knob (TT/TThreshold in HBV-family models) and is
+      exposed here as a calibrated parameter. Commissioning: TT -2..+2 moves SWE
+      PBIAS -34% .. +6%, SWE peak-day bias +1 .. +23 d and cal Q NSE 0.54 .. 0.20 —
+      a strong joint snow<->streamflow lever. Range -2..+2 brackets the physical
+      rain/snow transition around 0 degC.
+
+# =============================================================================
+runner:
+  kind: subprocess
+  command: ["<model_server>/python_env/bin/python",
+            "tools/calib_run_moyie_mv.py", "--workdir", "{workdir}",
+            "--out", "{metrics_json}"]
+  metrics_file: "{metrics_json}"
+  cwd: "{ki_path}"
+  timeout: 700          # soft hint only; the kit runs unbounded unless KDT_CALIB_EVAL_TIMEOUT set
+
+strategy:
+  cost_class: cheap                 # ~2-3 s per evaluation (lumped daily, single cell)
+  multi_objective: true             # MV: 2 target vars -> Pareto (discharge vs SWE)
+  default_algorithm: nsga2          # >=2 distinct vars -> engine routes to NSGA-II
+  staged: false                     # staged triage is single-target; disabled for the MV test
+  algorithm_rationale: >
+    Two target variables (discharge Q and snow SWE) with a genuine trade-off
+    (commissioning shows moving FM/TT to fix Q volume worsens SWE magnitude and
+    vice-versa), so the search is inherently MULTI-OBJECTIVE and the engine routes
+    to NSGA-II to build a Pareto front rather than scalarize the tension away. The
+    pool is small (10 params) and each eval is cheap (~2-3 s), so an exhaustive
+    front is affordable within a 120-eval budget.
+  max_evaluations: 500              # cap; the harness passes an explicit budget
+
+  holdout:
+    kind: years
+    protocol: blocked_temporal
+    grouping_key: water_year
+    generalization_axis: temporal
+    fraction: 0.5
+    calibration_window: ["2006-01-01", "2010-12-31"]
+    holdout_window: ["2011-01-01", "2015-12-31"]
+    rationale: >
+      Contiguous blocked-temporal split (Klemes 1986 split-sample), the default
+      for single-gauge point_time_series obs. cal 2006-2010 / holdout 2011-2015
+      matches the co-located SUMMA multi-variable build for direct comparability,
+      with 2004-2005 as spin-up. Both Q and SWE are held out per-variable on the
+      same window; the holdout block spans the wettest snow year (2012, obs SWE
+      peak 718 mm) so it has genuine differential character.
+    confidence: high

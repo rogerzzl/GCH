@@ -1,0 +1,114 @@
+{
+ "attempt_id": "attempt_20260905T142522Z_il_rep10_p2098576",
+ "arm": "il",
+ "rep": 10,
+ "runner": "vic",
+ "il_stub": false,
+ "terminal": "DONE",
+ "manifest_sha256": "dc7956fe09f7e0a82f2d808b5efea0c81b4c30529cf5e5a6be82600213f64fb0",
+ "design_sha256": "c35dc522740d7860a0f09edc69d53dade376424cb4f1206eddcc82cc792d59fc",
+ "budget": 150,
+ "n_evaluations": 150,
+ "budget_exhausted": true,
+ "n_design_evals": 5,
+ "n_failed_evals": 0,
+ "n_finite_evals": 150,
+ "best_eval_id": "attempt_20260905T142522Z_il_rep10_p2098576/e0105",
+ "best_eval_index": 105,
+ "best_cal_nse": 0.9275368259174988,
+ "best_cal_nse_repr": "0.9275368259174988",
+ "best_params_native": {
+  "binfilt": 0.0672,
+  "Ws": 0.9448,
+  "Ds": 0.0834,
+  "Dsmax": 2.59,
+  "depth2": 0.15,
+  "depth3": 1.058
+ },
+ "best_z": [
+  -1.1726307269461747,
+  0.9448,
+  -1.0788339493622612,
+  0.4132997640812518,
+  -0.8239087409443188,
+  0.024485667699166973
+ ],
+ "best_from_design": false,
+ "checkpoints_best_cal_nse": {
+  "30": 0.9170787499852477,
+  "60": 0.927109126925107,
+  "100": 0.9275225192575157,
+  "150": 0.9275368259174988
+ },
+ "design_best_cal_nse": 0.8378707221433899,
+ "duplicates": {
+  "n_evals": 150,
+  "n_unique_vectors": 150,
+  "n_duplicate_evals": 0,
+  "max_repeats_of_one_vector": 1
+ },
+ "boundary_occupancy": {
+  "binfilt": {
+   "frac_at_bound": 0.0,
+   "frac_within_1pct_of_bound": 0.0,
+   "best_at_bound": false,
+   "best_within_1pct_of_bound": false
+  },
+  "Ws": {
+   "frac_at_bound": 0.006666666666666667,
+   "frac_within_1pct_of_bound": 0.013333333333333334,
+   "best_at_bound": false,
+   "best_within_1pct_of_bound": false
+  },
+  "Ds": {
+   "frac_at_bound": 0.0,
+   "frac_within_1pct_of_bound": 0.0,
+   "best_at_bound": false,
+   "best_within_1pct_of_bound": false
+  },
+  "Dsmax": {
+   "frac_at_bound": 0.0,
+   "frac_within_1pct_of_bound": 0.0,
+   "best_at_bound": false,
+   "best_within_1pct_of_bound": false
+  },
+  "depth2": {
+   "frac_at_bound": 0.8733333333333333,
+   "frac_within_1pct_of_bound": 0.8733333333333333,
+   "best_at_bound": true,
+   "best_within_1pct_of_bound": true
+  },
+  "depth3": {
+   "frac_at_bound": 0.0,
+   "frac_within_1pct_of_bound": 0.0,
+   "best_at_bound": false,
+   "best_within_1pct_of_bound": false
+  }
+ },
+ "validation_nse": 0.8759281726091208,
+ "validation_pbias": 6.398283339521452,
+ "validation_kge": 0.9067559702347352,
+ "validation_failed": false,
+ "validation_missing_reason": null,
+ "backend": {
+  "backend": "il:claude-sonnet-5",
+  "llm_model": "claude-sonnet-5",
+  "terminal": "DONE",
+  "rounds": 163,
+  "n_llm_calls": 163,
+  "n_accepted_proposals": 145,
+  "n_rejected_proposals": 18,
+  "rejection_categories": {
+   "not_json": 7,
+   "out_of_bounds": 5,
+   "duplicate_vector": 6
+  },
+  "n_llm_transport_retries": 0,
+  "status": "budget_cap",
+  "notes": "budget_cap"
+ },
+ "replicate_failed": false,
+ "replicate_failed_reason": null,
+ "wall_total_s": 28955.5,
+ "finished": "2026-09-05T22:27:57Z"
+}

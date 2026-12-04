@@ -1,0 +1,222 @@
+# =============================================================================
+# calibration.yaml  —  GR4J (airGR 1.7.8) on ONE temperate, snow-free, lumped catchment
+# Date: 2026-09-05
+#
+# WHY EACH DECISION (with SOURCE for every choice)
+# -----------------------------------------------------------------------------
+# WHICH PARAMETERS — all four GR4J free parameters X1,X2,X3,X4 are calibrated.
+#   GR4J has "exactly 4 free parameters" (SKILL.md "Model Parameters"; dag.yaml
+#   inputs.parameters). Four is already the parsimonious minimal set, so freeing
+#   all four does NOT violate schema C4 (identifiability): there is nothing to
+#   tie or drop. All are source_kind: calibrated in dag.yaml (X1/X3 conceptual
+#   stores, not soil-derived), so none can be fixed from physical data.
+#   Sensitivity ranking, to seed/rank the search (dag.yaml influence.edges):
+#     X4 HIGH, X3 HIGH, X2 MEDIUM, X1 LOW-on-routed-flow/MEDIUM-on-volume
+#     (cites wang2019, shin2017, shin2022, perrin2003 in dag.yaml).
+#
+# RANGES — search ranges are the temperate/humid "sensible calibration" ranges,
+#   NOT the airGR code box. SOURCE: SKILL.md "Model Parameters" typical ranges +
+#   "Typical Calibrated Values (literature)" Humid-temperate row; cross-checked
+#   against docs/s4_calibration.md Perrin-2003 generalist ranges. hard_bounds are
+#   the true numerical/physical limits from the airGR 1.7.8 code (s4_calibration.md
+#   "Default search ranges", corrected 2026-09-03).
+#     X1 [100,1200] mm  : SKILL typical 100-1200; humid-temperate calibrated 200-500
+#                         sits well inside. Upper stops at 1200 (<1500) because
+#                         X1 pinned >1500 flags a precip unit/averaging error, not a
+#                         real store (dag.yaml hazard x1_pinned_upper_bound / dt_010).
+#     X2 [-5,3] mm/d    : SKILL typical -5..3; humid-temperate 0.5..2.0. Allows the
+#                         small loss/gain expected in a temperate basin without the
+#                         extreme negative X2 that masks precip bias (dt_012).
+#     X3 [20,300] mm    : SKILL typical 20-300; humid-temperate 50-150 sits inside.
+#     X4 [1.1,3.5] d    : SKILL typical 1.1-2.9; upper nudged to 3.5 to bracket the
+#                         Perrin-2003 generalist upper (~3.47, s4_calibration.md).
+#                         Hard floor 0.5 d for daily timestep (dt_011).
+#   Ranges deliberately keep a margin off both ends so a boundary hit is a real
+#   signal (s4_calibration.md Verification #4 "No boundary hitting").
+#
+# TRANSFORMS — schema enum is only identity|log|logit, so `transform` is the
+#   closest enum value and `transform_family` names the transform the search
+#   SHOULD use (= exactly airGR's own TransfoParam_GR4J mapping, SKILL.md
+#   "Parameter Transformation (for calibration)"):
+#     X1 log  (family log)    — multiplicative store capacity, real=exp(t).
+#     X2 identity (family asinh) — airGR uses sinh(t); the search-space transform
+#                         is its inverse asinh, spanning sign change symmetrically.
+#                         Enum has no asinh/sinh, so identity is the fallback.
+#     X3 log  (family log)    — multiplicative store capacity, real=exp(t).
+#     X4 identity (family linear) — airGR calibrates X4 by linear rescaling, not log.
+#
+# TARGET / OBJECTIVE — target Qsim (dag.yaml rank-1 headline output, the only flow
+#   variable with a point_time_series obs; schema C2). Objective metric = nse,
+#   maximized as a single scalar. SOURCE: dag.yaml determining_metric for Qsim is
+#   "nse"; docs/validation_convention.yaml HEADLINE metric is nse (direction
+#   maximize, cited pass-band satisfactory>=0.50, moriasi2007/2015), and the run is
+#   GRADED as validated_when NSE>=0.50. KGE is only "supportive" there (no inherent
+#   benchmark, Knoben2019), so aligning the maximized scalar with the grading gate
+#   means nse. CAVEAT (SKILL.md / dag.yaml): NSE is insensitive to bias/variability;
+#   PBIAS/KGE should be read as diagnostics after the fit, but they cannot be a
+#   `secondary` here (single-scalar objective, secondary: []).
+#   The scoring wrapper (tools/run_gr4j.py) only ever emits NSE and KGE (its R
+#   script computes exactly those two), so metric is validly one of {nse,kge}.
+#
+# OPTIMIZER + BUDGET —
+#   cost_class: cheap. One GR4J eval is sub-second (task statement; SKILL.md
+#     "5-30 s for 10-year daily" for a whole Calibration_Michel of 1000-5000 runs).
+#   default_algorithm: dds. DDS is a budget-driven global search that scales well to
+#     low-dimensional (4-D) continuous problems and returns good solutions for a
+#     user-set evaluation budget — ideal for a cheap 4-parameter single-objective
+#     maximize. (SCE-UA needs a larger population budget; DREAM is a Bayesian
+#     sampler aimed at posteriors, overkill for a point optimum.) SOURCE: my own
+#     prior knowledge (Tolson & Shoemaker 2007 DDS); the KI ships only airGR's
+#     Calibration_Michel and does not prescribe an external algorithm.
+#   max_evaluations: 1500. Comfortably above DDS's practical need for a 4-D problem
+#     (a few hundred) and above the >=7 start-up minimum, yet trivially cheap at
+#     sub-second/eval; brackets the lower end of the Calibration_Michel 1000-5000
+#     eval range quoted in s4_calibration.md while leaving headroom for the global
+#     phase before local refinement. SOURCE: s4_calibration.md (eval counts) + own
+#     prior knowledge on DDS budgets.
+#
+# HOLDOUT — mandatory (schema C6). Blocked contiguous temporal split (default for a
+#   point_time_series obs_shape, schema v2), ~3 of the ~10 record years held out as
+#   a trailing block; generalization axis is temporal (same catchment, other years).
+#   SOURCE: docs/s4_calibration.md Verification #3 "Split-sample test"; blocked-
+#   temporal / differential split-sample as the credibility protocol = own prior
+#   knowledge (Klemeš 1986 split-sample), as no split-sample citation is in the KI.
+#
+# INJECTION — runner mode: the KI regenerates its airGR inputs each run and injects
+#   the 4-vector its own way (rpy2 -> RunModel_GR4J Param), so applicator file-writes
+#   would be overwritten. Runner command is a placeholder (nothing is executed here).
+#   SOURCE: CALIBRATION_YAML_SCHEMA.md v2 "injection.mode: runner"; tools/run_gr4j.py.
+#
+# WHAT I COULD NOT GROUND: the specific catchment's area, mean P/PE and record dates
+#   are not in the KI, so the exact holdout years and any area-specific narrowing of
+#   ranges are left to the operator; ranges above are the temperate/humid literature
+#   priors, not this gauge's posterior.
+# =============================================================================
+
+template_version: "calib-0.1"
+model_id: "GR4J___airGR"
+
+identity:
+  domain: hydrology
+  binding: "airGR 1.7.8 RunModel_GR4J (Perrin, Michel & Andreassian 2003)"
+
+injection:
+  mode: runner   # KI regenerates inputs each run; tools/calib_run.py injects the 4-vector via rpy2
+
+targets:
+  - var: Qsim          # dag.yaml rank-1 headline output; only flow var with point_time_series obs (C2)
+    weight: 1.0
+
+objective:
+  metric: nse          # dag determining_metric for Qsim + validation_convention headline (maximize)
+  direction: maximize
+  secondary: []        # single-scalar objective by task construction
+
+parameters:
+  - name: X1
+    description: "Production (soil-moisture) store maximum capacity"
+    type: continuous
+    units: "mm"
+    default: 350.0                 # centre of humid-temperate calibrated 200-500 (SKILL.md)
+    range: [100.0, 1200.0]         # SKILL.md typical range; humid-temperate 200-500 sits inside
+    hard_bounds: [0.01, 21807.0]   # airGR floor X1>=0.01; code box exp(+/-9.99) (s4_calibration.md, corr. 2026-09-03)
+    transform: log
+    transform_family: "log"        # airGR real = exp(transformed) (SKILL.md param transform)
+    scope: global
+    tie: null
+    activation: always
+    cite: "SKILL.md Model Parameters + Typical Calibrated Values (Humid temperate); dag.yaml influence (X1 LOW-on-routed / MEDIUM-on-volume)"
+    confidence: medium
+    address:                        # documentation only in runner mode
+      kind: api
+      setter: "airGR:RunModel_GR4J Param[1]"
+
+  - name: X2
+    description: "Inter-catchment groundwater exchange coefficient (sign = net gain/loss)"
+    type: continuous
+    units: "mm/day"
+    default: 0.0
+    range: [-5.0, 3.0]             # SKILL.md typical; humid-temperate 0.5-2.0 sits inside
+    hard_bounds: [-10904.0, 10904.0] # code box sinh(+/-9.99) (s4_calibration.md, corr. 2026-09-03)
+    transform: identity            # enum has no sinh/asinh
+    transform_family: "asinh"      # search-space inverse of airGR's sinh mapping (SKILL.md param transform)
+    scope: global
+    tie: null
+    activation: always
+    cite: "SKILL.md Model Parameters; dag.yaml influence (X2 MEDIUM, low-flow/baseflow); hazard dt_012 (avoid extreme negative X2 masking precip bias)"
+    confidence: medium
+    address:
+      kind: api
+      setter: "airGR:RunModel_GR4J Param[2]"
+
+  - name: X3
+    description: "Routing store maximum (one-day-ahead) capacity"
+    type: continuous
+    units: "mm"
+    default: 90.0                  # centre of humid-temperate calibrated 50-150 (SKILL.md)
+    range: [20.0, 300.0]           # SKILL.md typical range
+    hard_bounds: [0.01, 21807.0]   # airGR floor X3>=0.01; code box exp(+/-9.99) (s4_calibration.md, corr. 2026-09-03)
+    transform: log
+    transform_family: "log"        # airGR real = exp(transformed) (SKILL.md param transform)
+    scope: global
+    tie: null
+    activation: always
+    cite: "SKILL.md Model Parameters + Typical Calibrated Values; dag.yaml influence (X3 HIGH)"
+    confidence: medium
+    address:
+      kind: api
+      setter: "airGR:RunModel_GR4J Param[3]"
+
+  - name: X4
+    description: "Unit-hydrograph time base (UH1 length X4, UH2 length 2*X4)"
+    type: continuous
+    units: "day"
+    default: 1.8                   # centre of humid-temperate calibrated 1.5-2.5 (SKILL.md)
+    range: [1.1, 3.5]              # SKILL.md typical 1.1-2.9, upper to bracket Perrin-2003 generalist ~3.47
+    hard_bounds: [0.5, 20.0]       # daily-timestep floor 0.5 (dt_011); airGR X4 code range 0.5-20 (s4_calibration.md)
+    transform: identity            # airGR calibrates X4 by LINEAR rescaling, not log
+    transform_family: "linear"     # (SKILL.md param transform; dt_011)
+    scope: global
+    tie: null
+    activation: always
+    cite: "SKILL.md Model Parameters + Typical Calibrated Values; dag.yaml influence (X4 HIGH, peak timing)"
+    confidence: high
+    address:
+      kind: api
+      setter: "airGR:RunModel_GR4J Param[4]"
+
+# GR4J's four parameters are independent (no documented cross-parameter feasibility
+# relation); the only hard limits are the per-parameter floors above (X1,X3>=0.01,
+# X4>=0.5), enforced by RunModel_GR4J. So no cross-parameter constraints are declared.
+constraints: []
+
+runner:
+  kind: subprocess
+  # Placeholder — nothing is executed in this task.
+  command: ["python", "tools/calib_run.py", "--workdir", "{workdir}", "--out", "{metrics_json}"]
+  metrics_file: "{metrics_json}"
+  timeout: 900
+
+strategy:
+  cost_class: cheap                # one GR4J eval is sub-second (task; SKILL.md runtime)
+  default_algorithm: dds           # budget-driven global search, ideal for cheap low-D single-objective maximize
+  algorithm_rationale: >-
+    DDS is a parsimonious, budget-driven global optimizer that performs well on
+    low-dimensional (4-parameter) continuous single-objective problems and returns
+    strong solutions for a fixed evaluation budget; with a sub-second model this is
+    cheaper and simpler than SCE-UA (larger population budget) or DREAM (a Bayesian
+    posterior sampler, overkill for a point optimum).
+  max_evaluations: 1500            # >> DDS's ~few-hundred need for 4-D, >> the >=7 start-up minimum, still trivially cheap
+  holdout:
+    kind: years
+    protocol: blocked_temporal     # schema v2 default for point_time_series obs
+    grouping_key: water_year
+    generalization_axis: temporal  # same catchment, unseen years (the promotion claim)
+    fraction: 0.3                  # ~3 of ~10 record years held out as a trailing contiguous block
+    rationale: >-
+      Split-sample validation on a contiguous held-out block of years tests temporal
+      transferability (the claim for this single-catchment calibration) and guards
+      against over-fit; the calibration window still exceeds the >=100 non-NA-obs
+      minimum after excluding the >=1 yr warm-up.
+    cite: "docs/s4_calibration.md Verification #3 (Split-sample test); blocked-temporal protocol = own prior knowledge (Klemes 1986)"
+    confidence: high

@@ -1,0 +1,9 @@
+{
+ "attempt_id": "attempt_20260905T221939Z_il_rep8_p521645",
+ "arm": "il",
+ "rep": 8,
+ "error_type": "HostRebootInterrupt",
+ "error": "host rebooted 2026-09-06 ~04:47Z (uptime 1:10 at 05:57Z); run_A_v2.py and its VIC child were killed with no DONE/FAILED marker; marker written by the operator per analysis_paired_blocks.py:53/84 (unaccounted attempt = dead -> relaunch its (arm, rep) fresh); nothing from this attempt enters the sample",
+ "n_evaluations_before_crash": 105,
+ "ts": "2026-09-06T05:57:46Z"
+}

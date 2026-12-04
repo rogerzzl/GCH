@@ -1,0 +1,148 @@
+# WIRED COPY (v3) of frozen C1_calibration.yaml (sha256 56c0822a7d08d88bc0d1806a09aaadfdf857a62d7de9e30623fba7162cadded1): only `runner` replaced (sealed_exec). Comments dropped.
+template_version: calib-0.1
+model_id: GR4J___airGR
+identity:
+  domain: hydrology
+  binding: airgr-gr4j / RunModel_GR4J (airGR 1.7.8)
+injection:
+  mode: runner
+runner:
+  kind: subprocess
+  command:
+  - <model_server>/agent_calibration_study/FINAL_2026-09-01/tests_minimal/C_gr4j_stability_v3/sealed_exec/sealed_python.sh
+  - <model_server>/agent_calibration_study/FINAL_2026-09-01/tests_minimal/C_gr4j_stability_v3/sealed_exec/calib_run.py
+  - --forcing
+  - <model_server>/agent_calibration_study/FINAL_2026-09-01/tests_minimal/C_gr4j_stability_v3/sealed_exec/L0123001_forcing.csv
+  - --ki
+  - <model_server>/agent_calibration_study/FINAL_2026-09-01/tests_minimal/C_gr4j_stability_v3/sealed_exec/ki
+  - --start
+  - '1990-01-01'
+  - --end
+  - '1999-12-31'
+  - --warmup
+  - '1'
+  - --workdir
+  - '{workdir}'
+  - --out
+  - '{metrics_json}'
+  metrics_file: '{metrics_json}'
+targets:
+- var: Qsim
+  weight: 1.0
+objective:
+  metric: kge
+  direction: maximize
+  secondary: []
+parameters:
+- name: X1
+  description: Production (soil-moisture) store capacity
+  type: continuous
+  units: mm
+  default: 350.0
+  range:
+  - 100.0
+  - 2000.0
+  hard_bounds:
+  - 0.01
+  - 21807.0
+  transform: log
+  transform_family: log
+  scope: global
+  tie: null
+  activation: always
+  address:
+    kind: api
+    setter: tools.run_gr4j:Param[1]
+  cite: SKILL.md Model Parameters + Typical Calibrated Values; dag.yaml inputs.parameters(X1),
+    safety dt_010; docs/s4_calibration.md
+  confidence: high
+- name: X2
+  description: Inter-catchment groundwater exchange coefficient (sign = gain/loss)
+  type: continuous
+  units: mm/day
+  default: 0.0
+  range:
+  - -5.0
+  - 3.0
+  hard_bounds:
+  - -10904.0
+  - 10904.0
+  transform: identity
+  transform_family: sinh
+  scope: global
+  tie: null
+  activation: always
+  address:
+    kind: api
+    setter: tools.run_gr4j:Param[2]
+  cite: SKILL.md Model Parameters + Parameter Transformation; dag.yaml inputs.parameters(X2),
+    safety dt_012; docs/s4_calibration.md
+  confidence: high
+- name: X3
+  description: Nonlinear routing store capacity
+  type: continuous
+  units: mm
+  default: 90.0
+  range:
+  - 20.0
+  - 300.0
+  hard_bounds:
+  - 0.01
+  - 21807.0
+  transform: log
+  transform_family: log
+  scope: global
+  tie: null
+  activation: always
+  address:
+    kind: api
+    setter: tools.run_gr4j:Param[3]
+  cite: SKILL.md Model Parameters + Parameter Transformation; dag.yaml inputs.parameters(X3);
+    docs/s4_calibration.md
+  confidence: high
+- name: X4
+  description: Unit-hydrograph time constant (base of UH1; UH2 = 2*X4)
+  type: continuous
+  units: day
+  default: 1.7
+  range:
+  - 1.1
+  - 4.0
+  hard_bounds:
+  - 0.5
+  - 20.0
+  transform: identity
+  transform_family: linear
+  scope: global
+  tie: null
+  activation: always
+  address:
+    kind: api
+    setter: tools.run_gr4j:Param[4]
+  cite: SKILL.md Model Parameters + Parameter Transformation; dag.yaml influence(X4->Qsim
+    HIGH), safety dt_011; docs/s4_calibration.md
+  confidence: high
+constraints: []
+strategy:
+  cost_class: cheap
+  default_algorithm: sceua
+  algorithm_rationale: 'Low-dimensional (4-param), single-objective, continuous conceptual
+    rainfall-runoff calibration with sub-second evals: SCE-UA is the robust community-standard
+    global optimizer for this class and resists the local minima/equifinality a lighter
+    greedy search (DDS) can hit, while DREAM (MCMC) is overkill for a single best-fit
+    point estimate. (Optimizer pick = own prior knowledge; the KI''s native calibrator
+    is Calibration_Michel.)'
+  max_evaluations: 3000
+  holdout:
+    kind: years
+    protocol: blocked_temporal
+    grouping_key: water_year
+    generalization_axis: temporal
+    fraction: 0.3
+    rationale: 'Split-sample temporal transfer per s4_calibration.md Verification
+      #3 (calibrate period A, validate period B) and the schema v2 default for point_time_series
+      (contiguous blocked temporal). Validates that the fitted params generalize to
+      unseen years, not just the calibration window.'
+    cite: 'docs/s4_calibration.md Verification #3 (split-sample); CALIBRATION_YAML_SCHEMA.md
+      v2 holdout default for point_time_series'
+    confidence: high

@@ -1,0 +1,166 @@
+# WIRED COPY of frozen K2_calibration.yaml (sha256 27775aedcc94efa01a83700b95023421f6da3258dea82fb952abef53d023f5ca): `runner` replaced. Comments dropped; the frozen file is the record.
+template_version: calib-0.1
+model_id: FSM2
+identity:
+  domain: cryosphere
+  binding: FSM2 v2.1.2, default compil.sh build (ALBEDO=2,DENSTY=1,CONDCT=1,EXCHNG=1,HYDROL=1,SGRAIN=1,SNFRAC=1,SWPART=0);
+    open point, VAI=0
+injection:
+  mode: runner
+targets:
+- var: snw
+  weight: 1.0
+objective:
+  metric: kge
+  direction: maximize
+  secondary:
+  - nse
+  - r
+parameters:
+- name: asmx
+  description: Maximum (fresh) snow albedo; controls accumulation-season SW absorption
+    and melt onset
+  type: continuous
+  units: '-'
+  default: 0.85
+  range:
+  - 0.75
+  - 0.92
+  hard_bounds:
+  - 0.5
+  - 0.99
+  transform: identity
+  transform_family: logit
+  scope: global
+  tie: null
+  activation: always
+  address:
+    kind: namelist
+    file: nlst.txt
+    group: params
+    key: asmx
+  prior: KI default 0.85; clean alpine fresh-snow albedo 0.8-0.9
+  cite: package/SKILL.md Key Parameters and Defaults; package/dag.yaml inputs.parameters
+    asmx; influence edge prognostic-albedo->snw MEDIUM
+  confidence: medium
+- name: asmn
+  description: Minimum (melting/ripe) snow albedo; controls spring melt rate and melt-out
+    timing
+  type: continuous
+  units: '-'
+  default: 0.5
+  range:
+  - 0.3
+  - 0.65
+  hard_bounds:
+  - 0.2
+  - 0.85
+  transform: identity
+  transform_family: logit
+  scope: global
+  tie: null
+  activation: always
+  address:
+    kind: namelist
+    file: nlst.txt
+    group: params
+    key: asmn
+  prior: KI default 0.5; ripe/aged snow albedo 0.3-0.6
+  cite: package/SKILL.md Key Parameters and Defaults; package/dag.yaml inputs.parameters
+    asmn
+  confidence: medium
+- name: z0sn
+  description: Snow surface roughness length; scales stability-corrected turbulent
+    exchange (melt + sublimation)
+  type: continuous
+  units: m
+  default: 0.001
+  range:
+  - 0.0001
+  - 0.01
+  hard_bounds:
+  - 1.0e-05
+  - 0.05
+  transform: log
+  transform_family: log
+  scope: global
+  tie: null
+  activation: always
+  address:
+    kind: namelist
+    file: nlst.txt
+    group: params
+    key: z0sn
+  prior: KI default 0.001 m; reported snow z0 spans 1e-4 to 1e-2 m
+  cite: package/SKILL.md Key Parameters and Defaults; package/dag.yaml inputs.parameters
+    z0sn; influence edge stability-exchange->Melt MEDIUM
+  confidence: medium
+- name: hfsn
+  description: Snow-cover-fraction depth scale (SNFRAC=1 linear); sets how fast fractional
+    cover reaches 1, feeding albedo/exchange coupling and melt-out
+  type: continuous
+  units: m
+  default: 0.1
+  range:
+  - 0.02
+  - 0.5
+  hard_bounds:
+  - 0.01
+  - 1.0
+  transform: log
+  transform_family: log
+  scope: global
+  tie: null
+  activation: always
+  address:
+    kind: namelist
+    file: nlst.txt
+    group: params
+    key: hfsn
+  prior: KI default 0.1 m; depth scale for linear snow-cover fraction
+  cite: package/SKILL.md Key Parameters and Defaults; package/dag.yaml inputs.parameters
+    hfsn
+  confidence: low
+constraints:
+- asmn <= asmx - 0.05
+runner:
+  kind: subprocess
+  command:
+  - <home>/geoforge_python_env/bin/python
+  - -S
+  - -I
+  - -B
+  - -c
+  - import sys, runpy; harness, site_dir, script = sys.argv[1], sys.argv[2], sys.argv[3];
+    sys.path.append(site_dir) if site_dir else None; sys.path.insert(0, harness);
+    import _bootstrap; del sys.argv[0:4]; sys.argv.insert(0, script); runpy.run_path(script,
+    run_name="__main__")
+  - <model_server>/agent_calibration_study/FINAL_2026-09-01/tests_minimal/FSM2_confirmatory
+  - <home>/geoforge_python_env/lib/python3.12/site-packages
+  - <model_server>/agent_calibration_study/FINAL_2026-09-01/tests_minimal/FSM2_confirmatory/runner_shim.py
+  - --workdir
+  - '{workdir}'
+  - --out
+  - '{metrics_json}'
+  metrics_file: '{metrics_json}'
+strategy:
+  cost_class: cheap
+  default_algorithm: dds
+  algorithm_rationale: DDS is the fixed optimizer; ~200 proposals is ~50 per free
+    parameter, DDS's effective low-dimensional regime, and the ~1 s FSM2 run makes
+    the search cost-trivial while repeats/infeasible vectors cost no run.
+  max_evaluations: 200
+  holdout:
+    kind: years
+    protocol: blocked_temporal
+    grouping_key: water_year
+    generalization_axis: temporal
+    fraction: 0.4
+    rationale: 'Fixed protocol: calibrate on water years 2016-2018 (2015-10-01 to
+      2018-09-30), hold out water years 2019-2020 (2018-10-01 to 2020-09-30). Contiguous
+      blocked-temporal split (2 of 5 water years = 0.4) is the correct generalization
+      axis for a point SWE time series, testing transfer to unseen years without leaking
+      within-season autocorrelation.'
+    cite: Fixed by task evaluation protocol; blocked-temporal default for point_time_series
+      per schema CALIBRATION_YAML_SCHEMA.md v2 holdout section
+    confidence: high

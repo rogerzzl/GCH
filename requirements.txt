@@ -1,0 +1,19 @@
+# Python 3.10 or later. Versions are those used in the study (engine) and for rebuilding the figures.
+
+# Calibration engine (framework/) and runners
+numpy>=2.0            # study: 2.4.4
+pandas>=2.0           # study: 2.3.3
+PyYAML>=6.0           # study: 6.0.1
+scipy>=1.11           # study: 1.18.1
+spotpy==1.6.7         # DDS and SCE-UA
+pymoo==0.6.1.6        # NSGA-II
+pytest>=8             # framework tests
+
+# Figure scripts (figures/)
+matplotlib>=3.10      # figures rebuilt with 3.11.0
+pillow>=10            # figures rebuilt with 12.2.0
+pypdf>=5              # figures rebuilt with 6.14.2
+
+# Model-specific runners additionally need the model software used in the study, for example
+# pcse 6.0.12 (WOFOST), HBV 1.5.2 (HBV-bmi), flopy 3.10.0 and MODFLOW 6 (Sagehen case), netCDF4 1.7.4,
+# xarray 2025.11.0, and the SUMMA, VIC, CRHM and FSM2 executables; see README.md.

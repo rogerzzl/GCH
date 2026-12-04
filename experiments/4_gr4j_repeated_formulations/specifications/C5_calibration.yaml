@@ -1,0 +1,200 @@
+# =============================================================================
+# calibration.yaml  —  GR4J (airGR) daily rainfall-runoff calibration contract
+# Catchment: ONE gauged, temperate, snow-free, lumped catchment.
+# ~10 yr daily P, PE (mm/day) + observed Q (already mm/day), after 1 yr warm-up.
+# One eval = one sub-second GR4J run (cheap).
+#
+# WHY EACH DECISION — and its SOURCE (files I was allowed to read):
+#   Sources read:
+#     - CALIBRATION_YAML_SCHEMA.md (the contract schema; injection/runner, holdout,
+#       provenance, C-rules).
+#     - K_ki/dag.yaml (model identity: the 4 params, their transforms/units/typical
+#       ranges, Qsim as rank-1 output, NSE-vs-KGE caveats, safety hazards).
+#     - K_ki/SKILL.md (Model Parameters table, Parameter Transformation, Calibration
+#       criteria, unit traps).
+#     - K_ki/docs/s4_calibration.md (Calibration_Michel, criteria menu, Perrin-2003
+#       generalist ranges, calibration traps).
+#     - K_ki/tools/run_gr4j.py (the ACTUAL sealed execution stack — proves which
+#       criteria the scorer emits and how params reach the model).
+#
+# WHICH PARAMETERS (all 4) — GR4J is parsimonious by construction: it has EXACTLY
+#   four free, calibrated parameters X1..X4 (dag.yaml `inputs.parameters`; SKILL.md
+#   "GR4J has exactly 4 free parameters"). The influence table in dag.yaml grades
+#   X4 HIGH, X3 HIGH, X2 MEDIUM, X1 LOW/MEDIUM — none is redundant, and with only 4
+#   dimensions there is no equifinality argument (schema C4) for dropping any. So I
+#   calibrate all four.
+#
+# RANGES (search box) — I use the KI's own documented "typical" ranges for a
+#   temperate/humid catchment as the base, lightly widened toward the Perrin-2003
+#   generalist ranges to avoid boundary-pinning (schema/s4 verification: "no boundary
+#   hitting"), while staying inside the physically-flagged hard limits:
+#     X1 [100, 1500] mm : lower = humid-temperate low end (SKILL.md/dag typical
+#       100-1200); upper capped at 1500 because dag safety hazard `x1_pinned_upper_bound`
+#       (dt_010) says X1 pinned >1500 mm usually signals a precip unit/averaging error,
+#       not a real store — so 1500 is a sane ceiling that also acts as a forcing check.
+#     X2 [-5, 3] mm/d   : documented typical (SKILL.md/dag "typical -5 to 3 mm/day").
+#       Sign is physical (negative = groundwater loss); range kept modest because
+#       dag hazard `large_negative_x2` (dt_012) warns a large |X2| can mask forcing bias.
+#     X3 [20, 300] mm   : documented typical routing-store range (SKILL.md/dag "20-300").
+#     X4 [1.1, 4.0] d   : lower 1.1 = temperate typical low (SKILL.md/dag 1.1-2.9),
+#       upper widened to 4.0 toward the Perrin-2003 generalist upper (~3.47, s4 doc) so a
+#       slower catchment does not pin; well above the hard floor 0.5 d (dag dt_011) and
+#       well below the X4>10 d "unusually high" warning in run_gr4j.py.
+#
+# TRANSFORMS — the schema `transform` enum is only identity|log|logit, which cannot
+#   name what airGR actually uses, so each param also carries `transform_family` with
+#   the transform the SEARCH should really use (SKILL.md "Parameter Transformation";
+#   dag.yaml model_input_format notes):
+#     X1 -> log   (dag: "calibrated in log space"; store capacity is positive, ratio-scaled)
+#     X3 -> log   (dag: "calibrated in log space"; same reasoning)
+#     X2 -> asinh (dag: "calibrated in sinh space"; asinh is the inverse map that turns the
+#          signed, possibly-negative exchange coeff into an unconstrained search variable —
+#          log/logit are INVALID for a variable that crosses zero, so enum falls back to
+#          identity while transform_family records the real intent)
+#     X4 -> linear (dag: "calibrated via linear rescaling"; bounded time base, identity/linear)
+#
+# TARGET / OBJECTIVE — Qsim is the rank-1, obs-mapped dag output (schema C2), so it is
+#   the calibration target. The sealed scorer in run_gr4j.py cats ONLY NSE and KGE, so
+#   the metric must be nse|kge. I MAXIMIZE KGE: dag.yaml states repeatedly that "NSE is
+#   insensitive to bias/variability — pair with KGE" (Qsim caveat + safety.warnings), and
+#   s4 trap CAL-004 notes NSE is peak-biased. With a single scalar to maximize for a
+#   general temperate catchment I want balanced timing+bias+variability, which KGE gives
+#   and NSE does not. (Note: the field's validation bar in validation_convention is on NSE;
+#   the holdout will still report both, but the OPTIMIZED objective is KGE by choice.)
+#
+# OPTIMIZER / BUDGET — cost_class: cheap (sub-second runs). Of the allowed menu
+#   dds|sceua|dream I choose SCE-UA: it is a robust global optimizer well-matched to a
+#   low-dimensional (4-param), cheap, single-scalar-maximize surface that has local optima
+#   from GR4J's nonlinear routing store; DREAM is a Bayesian sampler that needs far more
+#   evals to build a posterior (overkill for a point estimate) and the multi-objective
+#   methods are irrelevant for one scalar. The KI's own stack uses Calibration_Michel
+#   (grid + local steepest descent, s4) and mentions DEoptim (global DE) — SCE-UA is the
+#   same "global search over the 4-D box" spirit. The named optimizer choice is my own
+#   prior knowledge (the KI does not name dds/sceua/dream). max_evaluations: 2000 —
+#   comfortably above SCE-UA's start-up sample (~2 complexes x (2*4+1)=18 points) and the
+#   schema's >=7 floor, matches the order of the 1000-5000 evals s4 reports for a 10-yr
+#   daily GR4J calibration, and is trivially affordable at sub-second/eval while giving a
+#   4-D global search room to converge. (budget = own prior knowledge, contextualized by s4.)
+#
+# HOLDOUT — mandatory (schema C6). obs_shape is point_time_series, whose schema-default
+#   protocol is contiguous blocked temporal; I hold out the last ~30% of years as one
+#   contiguous block (differential/temporal split-sample) to test temporal transfer.
+#   Both calibration and holdout windows are scored AFTER a >=1 yr warm-up (dag dt_006).
+#   (protocol = schema default for point_time_series + own prior knowledge / split-sample.)
+#
+# INJECTION — runner mode: run_gr4j.py regenerates its R inputs each eval, so a value
+#   written to a file beforehand would be overwritten (schema v2 "Required when the KI
+#   regenerates its inputs each run"). The kit writes the candidate to kdt_params.json and
+#   tools/calib_run.py injects X1..X4 the model's own way (run_gr4j simulation params) and
+#   returns NSE/KGE. address is therefore optional documentation and omitted per-param.
+# =============================================================================
+
+template_version: "calib-0.1"
+model_id: "GR4J___airGR"
+
+identity:
+  domain: hydrology
+  binding: "airgr-gr4j"              # RunModel_GR4J, airGR 1.7.8 (dag.yaml identity)
+
+injection:
+  mode: runner                       # KI regenerates inputs each run -> runner mode (schema v2)
+
+targets:
+  - var: Qsim                        # rank-1 dag output, point_time_series obs (schema C2)
+    weight: 1.0
+
+objective:
+  metric: kge                        # scorer emits nse|kge only; KGE chosen for balanced bias/var
+  direction: maximize
+  secondary: []
+
+parameters:
+  - name: X1
+    description: "Production (soil-moisture) store capacity"
+    type: continuous
+    units: "mm"
+    default: 350.0                   # mid humid-temperate (SKILL.md typical 200-500)
+    range: [100.0, 1500.0]
+    transform: log                   # enum: matches airGR log space
+    transform_family: "log"          # real search transform (dag: calibrated in log space)
+    scope: global
+    tie: null
+    activation: always
+    cite: "K_ki/SKILL.md Model Parameters table; K_ki/dag.yaml inputs.parameters (X1 typical 100-1200, log space); upper cap per dag safety dt_010"
+    confidence: high
+    note: "runner-mode: injected via run_gr4j params (X1); no address needed"
+  - name: X2
+    description: "Inter-catchment groundwater exchange coefficient"
+    type: continuous
+    units: "mm/day"
+    default: 0.0                      # neutral exchange
+    range: [-5.0, 3.0]
+    transform: identity              # enum cannot express sinh; X2 crosses zero so log/logit invalid
+    transform_family: "asinh"        # real search transform (dag: calibrated in sinh space)
+    scope: global
+    tie: null
+    activation: always
+    cite: "K_ki/SKILL.md Model Parameters table (X2 typical -5..3, sinh transform); K_ki/dag.yaml inputs.parameters + safety dt_012"
+    confidence: high
+    note: "runner-mode: injected via run_gr4j params (X2); can be negative"
+  - name: X3
+    description: "Routing store capacity (one-day-ahead max)"
+    type: continuous
+    units: "mm"
+    default: 90.0                    # mid humid-temperate (SKILL.md typical 50-150)
+    range: [20.0, 300.0]
+    transform: log
+    transform_family: "log"          # dag: calibrated in log space
+    scope: global
+    tie: null
+    activation: always
+    cite: "K_ki/SKILL.md Model Parameters table; K_ki/dag.yaml inputs.parameters (X3 typical 20-300, log space)"
+    confidence: high
+    note: "runner-mode: injected via run_gr4j params (X3)"
+  - name: X4
+    description: "Unit-hydrograph time base (UH1 length X4, UH2 length 2*X4)"
+    type: continuous
+    units: "day"
+    default: 1.8                     # mid humid-temperate (SKILL.md typical 1.5-2.5)
+    range: [1.1, 4.0]
+    transform: identity              # enum: linear rescaling; identity is the honest enum value
+    transform_family: "linear"       # dag: calibrated via linear rescaling; hard floor 0.5 d
+    scope: global
+    tie: null
+    activation: always
+    cite: "K_ki/SKILL.md Model Parameters table (X4 typical 1.1-2.9, linear); K_ki/docs/s4_calibration.md Perrin-2003 generalist upper ~3.47; floor 0.5 d dag dt_011"
+    confidence: high
+    note: "runner-mode: injected via run_gr4j params (X4)"
+
+# GR4J has no hard cross-parameter constraints (the 4 params are independent);
+# per-parameter floors (X1,X3>=0.01; X4>=0.5) are enforced inside RunModel_GR4J.
+constraints: []
+
+runner:
+  kind: subprocess
+  command: ["python", "tools/calib_run.py", "--workdir", "{workdir}", "--out", "{metrics_json}"]
+  metrics_file: "{metrics_json}"
+  timeout: 900
+
+strategy:
+  cost_class: cheap                  # sub-second GR4J run per eval
+  default_algorithm: sceua           # robust global search for a 4-D, single-scalar, cheap surface
+  algorithm_rationale: >
+    SCE-UA is a robust global optimizer well-suited to the low-dimensional (4-param),
+    cheap-to-evaluate GR4J surface, which has local optima from the nonlinear routing
+    store; DREAM (Bayesian posterior, many more evals) and multi-objective methods are
+    unnecessary for one scalar maximized objective.
+  max_evaluations: 2000              # >> SCE-UA start-up (~18) and >=7 floor; ~order of s4's 1000-5000; cheap
+  holdout:
+    kind: years
+    protocol: blocked_temporal        # contiguous temporal block (schema default for point_time_series)
+    grouping_key: water_year
+    generalization_axis: temporal     # promotion claim = temporal transfer on this catchment
+    fraction: 0.3                     # last ~3 of ~10 yr held out; ~7 yr calibrate (both post >=1 yr warm-up)
+    rationale: >
+      Single gauged catchment, point time series: a contiguous blocked-temporal
+      split-sample tests whether the calibrated params transfer to unseen years.
+      Warm-up (>=1 yr, dag dt_006) precedes both windows so no un-spun-up transient
+      is scored.
+    cite: "CALIBRATION_YAML_SCHEMA.md v2 holdout defaults (point_time_series -> blocked temporal); split-sample = own prior knowledge"
+    confidence: high

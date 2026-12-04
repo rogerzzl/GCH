@@ -1,0 +1,88 @@
+{
+ "campaign": "FSM2_confirmatory_K_R_M_n5",
+ "created_utc": "2026-09-05T02:54:27Z",
+ "engine_seeds": {
+  "policy": "ONE engine run per contract per tier at seed 0 (same as the exploratory run); the search is the contract's own algorithm/budget; the defaults reference has no search",
+  "seeds": [
+   0
+  ]
+ },
+ "labels": [
+  "K1",
+  "K2",
+  "K3",
+  "K4",
+  "K5",
+  "R1",
+  "R2",
+  "R3",
+  "R4",
+  "R5",
+  "M1",
+  "M2",
+  "M3",
+  "M4",
+  "M5"
+ ],
+ "n_per_condition": 5,
+ "repair_whitelist": {
+  "execution_assert": "run_contract.py calls assert_only_whitelisted_changes(parent, executed, plan, tier) before the engine runs",
+  "hours_to_seconds": {
+   "box_cap_factor": 100.0,
+   "factor": 3600.0,
+   "fields": [
+    "default",
+    "range",
+    "hard_bounds"
+   ],
+   "fires_when": "authored unit is hours (h/hr/hour/hours) or absent; the authored DEFAULT is inside the documented hours range; every range/hard_bounds value is > 0 and <= box_cap_factor x hi; with no unit every value is also < unitless_max_value. Declared seconds untouched; days/other = unrepairable",
+   "params": {
+    "tcld": {
+     "documented_hours_range_for_default": [
+      100.0,
+      10000.0
+     ]
+    },
+    "tmlt": {
+     "documented_hours_range_for_default": [
+      10.0,
+      1000.0
+     ]
+    },
+    "trho": {
+     "documented_hours_range_for_default": [
+      20.0,
+      2000.0
+     ]
+    }
+   },
+   "unitless_max_value": 18000.0
+  },
+  "objective": {
+   "direction": "maximize",
+   "else": "first-pass FAIL, NO substitution",
+   "whitelist": {
+    "kge": "kge",
+    "nse": "nse",
+    "r": "r"
+   }
+  },
+  "target": {
+   "anything_else": "unrepairable",
+   "synonyms_to_snw": [
+    "SWE",
+    "snow_water_equivalent",
+    "swe"
+   ]
+  },
+  "wirr_percent_to_fraction": {
+   "factor": 0.01,
+   "fires_when": "authored unit is percent (or absent with every value > 1); default inside the percent range; box in (0, 100]",
+   "percent_range_for_default": [
+    1.0,
+    20.0
+   ]
+  }
+ },
+ "status": "PRE-DECLARED; frozen before launch. Any change to any hashed item requires a NEW dated manifest (delete this one deliberately, re-run predeclare_campaign.py)."
+}

@@ -1,0 +1,129 @@
+# WIRED COPY (v3) of frozen C5_calibration.yaml (sha256 5d537bf24aa364f5400ac262b6fa0131dfea31f263e23eb142bea2bbd8708998): only `runner` replaced (sealed_exec). Comments dropped.
+template_version: calib-0.1
+model_id: GR4J___airGR
+identity:
+  domain: hydrology
+  binding: airgr-gr4j
+injection:
+  mode: runner
+targets:
+- var: Qsim
+  weight: 1.0
+objective:
+  metric: kge
+  direction: maximize
+  secondary: []
+parameters:
+- name: X1
+  description: Production (soil-moisture) store capacity
+  type: continuous
+  units: mm
+  default: 350.0
+  range:
+  - 100.0
+  - 1500.0
+  transform: log
+  transform_family: log
+  scope: global
+  tie: null
+  activation: always
+  cite: K_ki/SKILL.md Model Parameters table; K_ki/dag.yaml inputs.parameters (X1
+    typical 100-1200, log space); upper cap per dag safety dt_010
+  confidence: high
+  note: 'runner-mode: injected via run_gr4j params (X1); no address needed'
+- name: X2
+  description: Inter-catchment groundwater exchange coefficient
+  type: continuous
+  units: mm/day
+  default: 0.0
+  range:
+  - -5.0
+  - 3.0
+  transform: identity
+  transform_family: asinh
+  scope: global
+  tie: null
+  activation: always
+  cite: K_ki/SKILL.md Model Parameters table (X2 typical -5..3, sinh transform); K_ki/dag.yaml
+    inputs.parameters + safety dt_012
+  confidence: high
+  note: 'runner-mode: injected via run_gr4j params (X2); can be negative'
+- name: X3
+  description: Routing store capacity (one-day-ahead max)
+  type: continuous
+  units: mm
+  default: 90.0
+  range:
+  - 20.0
+  - 300.0
+  transform: log
+  transform_family: log
+  scope: global
+  tie: null
+  activation: always
+  cite: K_ki/SKILL.md Model Parameters table; K_ki/dag.yaml inputs.parameters (X3
+    typical 20-300, log space)
+  confidence: high
+  note: 'runner-mode: injected via run_gr4j params (X3)'
+- name: X4
+  description: Unit-hydrograph time base (UH1 length X4, UH2 length 2*X4)
+  type: continuous
+  units: day
+  default: 1.8
+  range:
+  - 1.1
+  - 4.0
+  transform: identity
+  transform_family: linear
+  scope: global
+  tie: null
+  activation: always
+  cite: K_ki/SKILL.md Model Parameters table (X4 typical 1.1-2.9, linear); K_ki/docs/s4_calibration.md
+    Perrin-2003 generalist upper ~3.47; floor 0.5 d dag dt_011
+  confidence: high
+  note: 'runner-mode: injected via run_gr4j params (X4)'
+constraints: []
+runner:
+  kind: subprocess
+  command:
+  - <model_server>/agent_calibration_study/FINAL_2026-09-01/tests_minimal/C_gr4j_stability_v3/sealed_exec/sealed_python.sh
+  - <model_server>/agent_calibration_study/FINAL_2026-09-01/tests_minimal/C_gr4j_stability_v3/sealed_exec/calib_run.py
+  - --forcing
+  - <model_server>/agent_calibration_study/FINAL_2026-09-01/tests_minimal/C_gr4j_stability_v3/sealed_exec/L0123001_forcing.csv
+  - --ki
+  - <model_server>/agent_calibration_study/FINAL_2026-09-01/tests_minimal/C_gr4j_stability_v3/sealed_exec/ki
+  - --start
+  - '1990-01-01'
+  - --end
+  - '1999-12-31'
+  - --warmup
+  - '1'
+  - --workdir
+  - '{workdir}'
+  - --out
+  - '{metrics_json}'
+  metrics_file: '{metrics_json}'
+strategy:
+  cost_class: cheap
+  default_algorithm: sceua
+  algorithm_rationale: 'SCE-UA is a robust global optimizer well-suited to the low-dimensional
+    (4-param), cheap-to-evaluate GR4J surface, which has local optima from the nonlinear
+    routing store; DREAM (Bayesian posterior, many more evals) and multi-objective
+    methods are unnecessary for one scalar maximized objective.
+
+    '
+  max_evaluations: 2000
+  holdout:
+    kind: years
+    protocol: blocked_temporal
+    grouping_key: water_year
+    generalization_axis: temporal
+    fraction: 0.3
+    rationale: 'Single gauged catchment, point time series: a contiguous blocked-temporal
+      split-sample tests whether the calibrated params transfer to unseen years. Warm-up
+      (>=1 yr, dag dt_006) precedes both windows so no un-spun-up transient is scored.
+
+      '
+    cite: CALIBRATION_YAML_SCHEMA.md v2 holdout defaults (point_time_series -> blocked
+      temporal); split-sample = own prior knowledge
+    confidence: high

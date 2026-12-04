@@ -1,0 +1,10 @@
+>>> SUMMA: budget = agent-declared max_evaluations = 240
+>>> SUMMA: convention headline_objectives = {"scalarTotalRunoff": [["nse", 0.5], ["pbias", 15.0], ["rsr", 0.7]], "scalarSWE": [["nse", 0.0]]}
+  [calib] objective family probe: keeping ['scalarTotalRunoff:temporal_pattern_match', 'scalarTotalRunoff:magnitude_accuracy', 'scalarSWE:temporal_pattern_match', 'scalarSWE:magnitude_accuracy'], dropping (metric not produced by runner) ['scalarSWE:timing_accuracy']
+  [calib] algo 'dds' is scalar-only but multi_objective=True -> using nsga2
+  [calib] front-select: no member passed holdout (exhaustive-none-passed); keeping minimax knee #30 (better-balanced than sum-knee, still not promotable)
+>>> SUMMA DONE status=completed promotable=False -> <study_workspace>/summa_mv/rerun_conv_report.json
+    {"objective": "scalarTotalRunoff:temporal_pattern_match", "holdout_loss": 0.36021268091332037, "ok": false, "baseline_holdout_loss": 0.3533126086732127, "beats_baseline": false}
+    {"objective": "scalarTotalRunoff:magnitude_accuracy", "holdout_loss": 0.02823569268864514, "ok": true, "baseline_holdout_loss": 0.05363497078939775, "beats_baseline": true}
+    {"objective": "scalarSWE:temporal_pattern_match", "holdout_loss": 0.20113925293978174, "ok": true, "baseline_holdout_loss": 0.23320159415879638, "beats_baseline": true}
+    {"objective": "scalarSWE:magnitude_accuracy", "holdout_loss": 0.11286022096954679, "ok": true, "baseline_holdout_loss": 0.18803585661972602, "beats_baseline": true}

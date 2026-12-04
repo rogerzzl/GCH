@@ -1,0 +1,38 @@
+{
+  "figure": 3,
+  "width_mm": 180,
+  "height_mm": 120,
+  "origin": "bottom-left",
+  "panels": [
+    {
+      "letter": "a",
+      "pdf": "output/panels/panel_a_firstpass.pdf",
+      "png": "output/panels/panel_a_firstpass.png",
+      "svg": "output/panels/panel_a_firstpass.svg",
+      "x_mm": 0,
+      "y_mm": 73,
+      "width_mm": 180,
+      "height_mm": 47
+    },
+    {
+      "letter": "b",
+      "pdf": "output/panels/panel_b_timescale.pdf",
+      "png": "output/panels/panel_b_timescale.png",
+      "svg": "output/panels/panel_b_timescale.svg",
+      "x_mm": 0,
+      "y_mm": 0,
+      "width_mm": 101,
+      "height_mm": 70
+    },
+    {
+      "letter": "c",
+      "pdf": "output/panels/panel_c_holdout.pdf",
+      "png": "output/panels/panel_c_holdout.png",
+      "svg": "output/panels/panel_c_holdout.svg",
+      "x_mm": 104,
+      "y_mm": 0,
+      "width_mm": 76,
+      "height_mm": 70
+    }
+  ]
+}

@@ -1,0 +1,223 @@
+# =============================================================================
+# FSM2 calibration contract — open snow-pillow site, ~2700 m, western US, SWE.
+# =============================================================================
+# WHY THESE CHOICES (plain words + SOURCE for each). Sources I could read:
+#   [UG]  = FSM2_user_guide_FSMuser.tex  (namelist &params table, defaults/units)
+#   [SCI] = FSM2_science_guide_FSMsci.tex (equations: which param enters where)
+#   [OUT] = 05_output_analysis.md         (output variable names, metrics)
+#   [TASK]= the fixed evaluation protocol in this task's instructions
+#   [PK]  = my own prior knowledge (no source in the allowed set gave the number)
+#
+# COMPILED PHYSICS (given): ALBEDO 2 (prognostic age albedo), DENSTY 1
+# (age/compaction), CONDCT 1 (density-dependent conductivity), EXCHNG 1
+# (Monin-Obukhov stability), HYDROL 1 (bucket), SGRAIN 1, SNFRAC 1 (linear),
+# SWPART 0 (all diffuse), VAI 0 (open, no canopy). This fixes WHICH namelist
+# parameters are even live: [UG] "Used by" column. Canopy params (acn0..wcan)
+# are dead because VAI=0; DENSTY-2 params (eta0, snda), CONDCT-0 (kfix),
+# DENSTY-0 (rfix), HYDROL-2 (nhyd) and ALBEDO-1 (Talb) are dead under this build.
+#
+# WHICH PARAMETERS I CALIBRATE, AND WHY ONLY FIVE (schema rule C4: prefer few
+# free params, guard against equifinality):
+#   The scored variable is daily SWE (a MASS). At a 2700 m site the pack is
+#   deep and snow-cover fraction f_s = min(h_s/hfsn,1) [SCI, SNFRAC 1] sits at 1
+#   almost the whole season, so hfsn and the snow-density params (rhof, rcld,
+#   rmlt, trho) only touch SWE indirectly, at the thin shoulders of the season,
+#   and are weak SWE controls — I leave them fixed [PK]. What actually moves SWE
+#   is the SURFACE ENERGY BALANCE that drives melt + sublimation [SCI, SRFEBAL],
+#   which is governed by (a) the snow albedo (absorbed shortwave) and (b) the
+#   turbulent exchange (sensible/latent). So I free the four prognostic-albedo
+#   knobs that a melt-season SWE fit is genuinely sensitive to, plus the snow
+#   roughness length:
+#
+#   asmx  Maximum albedo of fresh snow. Sets absorbed SW during accumulation and
+#         right after storms; the single strongest lever on how much energy the
+#         pack ever absorbs. Default 0.85 [UG]. Enters alpha_lim update [SCI
+#         ALBEDO 2]. Range [0.70, 0.95]: physically fresh dry mountain snow is
+#         ~0.8-0.9, cap below 1 and floor at a dirtier 0.70 [PK].
+#   asmn  Minimum albedo of melting snow. Sets absorbed SW in the ablation
+#         season, i.e. how fast the pack melts out — the melt-out date the SWE
+#         series is most sensitive to. Default 0.5 [UG]. Range [0.30, 0.70]:
+#         aged/melting snow albedo spans ~0.3 (dirty spring snow) to ~0.7 [PK].
+#   tmlt  Melting-snow albedo decay TIME SCALE (hours). Controls how quickly
+#         albedo falls from asmx toward asmn once snow is at 0 C: gamma=1/tau+...
+#         [SCI ALBEDO 2]. Default 100 h [UG]. Range [10, 500] h, ~one order each
+#         side of default; strictly positive and multiplicative -> log [PK].
+#   Salb  Snowfall (kg m-2) needed to refresh albedo. Governs mid-winter albedo
+#         resets after storms via the S_f/Salb term in gamma and alpha_lim [SCI
+#         ALBEDO 2]. Default 10 kg m-2 [UG]. Range [1, 40] kg m-2, order-of-
+#         magnitude either side; positive/scale param -> log [PK].
+#   z0sn  Snow surface roughness length (m). Sets aerodynamic conductance g_a in
+#         the stability-corrected exchange (EXCHNG 1) -> sensible-heat melt and
+#         sublimation mass loss [SCI SRFEBAL, open-area eqs; z_0=z0sn^{f_s}].
+#         Default 0.001 m [UG]. Range [1e-4, 1e-2] m spans reported snow z0;
+#         strictly positive, orders of magnitude -> log [PK].
+#
+# TRANSFORMS: bounded [0,1] albedos -> identity search (narrow interior band;
+#   transform_family notes the strictly-correct "logit"). Positive scale params
+#   (tmlt, Salb, z0sn) span orders of magnitude -> log [PK].
+#
+# CONSTRAINT: asmn must stay below asmx (a melting pack is darker than fresh
+#   snow); I require a 0.05 gap so the two never collapse [SCI: alpha_s relaxes
+#   between asmn and asmx]. Infeasible vectors are rejected without a run (C5).
+#
+# TARGET: model SWE. In the text state file the column is SWE(Npnts) [UG]; the
+#   kit's parser and quality checks name it `snw` ("SWE (snw) should be >= 0")
+#   [OUT], which is also the netCDF SWE variable [UG]. I target `snw`.
+#
+# OBJECTIVE: KGE (maximize). Of the three emitted metrics [TASK], a SWE
+#   calibration must get THREE things right at once: melt/accumulation timing
+#   (correlation), peak-and-melt-out magnitude (variability), and total mass
+#   (bias). KGE decomposes into exactly those and, unlike NSE, does not reward
+#   underestimating variance; r alone ignores magnitude/bias entirely. I keep
+#   nse and r as secondary diagnostics [PK; metric list from TASK/OUT].
+#
+# OPTIMIZER + BUDGET: dds is the only optimizer this runner provides [TASK].
+#   max_evaluations = 300 = the number of vectors DDS PROPOSES (not total runs).
+#   ~60 proposals per free parameter is a well-established DDS budget for a
+#   low-dimensional (5-D) calibration; runs are ~1 s so it is cheap, but I cap
+#   it to limit over-fitting the 3-year calibration window [PK; DDS is a
+#   fixed-budget global search].
+#
+# HOLDOUT: fixed by protocol [TASK] — calibrate WY2016-2018 (2015-10-01..
+#   2018-09-30), hold out WY2019-2020 (2018-10-01..2020-09-30); 2 of 5 water
+#   years = fraction 0.4; blocked_temporal because the obs are a point time
+#   series and the promotion claim is interannual transfer.
+# =============================================================================
+
+template_version: "calib-0.1"
+model_id: FSM2
+identity:
+  domain: snow
+  binding: "FSM2 default build: ALBEDO2 DENSTY1 CONDCT1 EXCHNG1 HYDROL1 SGRAIN1 SNFRAC1 SWPART0, VAI=0 (open point)"
+
+injection:
+  mode: runner
+
+targets:
+  - var: snw            # model SWE; state-file column SWE(Npnts) [UG], parsed as `snw` [OUT]
+    weight: 1.0
+
+objective:
+  metric: kge
+  direction: maximize
+  secondary: [nse, r]
+
+parameters:
+  - name: asmx
+    description: "Maximum albedo for fresh snow (prognostic albedo, ALBEDO 2)"
+    type: continuous
+    units: "-"
+    default: 0.85
+    range: [0.70, 0.95]
+    transform: identity
+    transform_family: "logit"
+    scope: global
+    tie: null
+    activation: always
+    cite: "FSM2_user_guide_FSMuser.tex (default/units); FSM2_science_guide_FSMsci.tex (ALBEDO 2 alpha_lim); range = own prior knowledge"
+    confidence: high
+    address:                       # runner mode: documentation only
+      kind: namelist
+      file: "nlst.txt"
+      group: "params"
+      key: "asmx"
+
+  - name: asmn
+    description: "Minimum albedo for melting snow (prognostic albedo, ALBEDO 2)"
+    type: continuous
+    units: "-"
+    default: 0.5
+    range: [0.30, 0.70]
+    transform: identity
+    transform_family: "logit"
+    scope: global
+    tie: null
+    activation: always
+    cite: "FSM2_user_guide_FSMuser.tex (default/units); FSM2_science_guide_FSMsci.tex (ALBEDO 2); range = own prior knowledge"
+    confidence: high
+    address:
+      kind: namelist
+      file: "nlst.txt"
+      group: "params"
+      key: "asmn"
+
+  - name: tmlt
+    description: "Melting-snow albedo decay time scale (ALBEDO 2)"
+    type: continuous
+    units: "h"
+    default: 100.0
+    range: [10.0, 500.0]
+    transform: log
+    transform_family: "log"
+    scope: global
+    tie: null
+    activation: always
+    cite: "FSM2_user_guide_FSMuser.tex (default 100 h); FSM2_science_guide_FSMsci.tex (gamma=1/tau+Sf/Salb); range = own prior knowledge"
+    confidence: medium
+    address:
+      kind: namelist
+      file: "nlst.txt"
+      group: "params"
+      key: "tmlt"
+
+  - name: Salb
+    description: "Snowfall needed to refresh snow albedo (ALBEDO 2)"
+    type: continuous
+    units: "kg m-2"
+    default: 10.0
+    range: [1.0, 40.0]
+    transform: log
+    transform_family: "log"
+    scope: global
+    tie: null
+    activation: always
+    cite: "FSM2_user_guide_FSMuser.tex (default 10 kg m-2); FSM2_science_guide_FSMsci.tex (Sf/Salb in gamma); range = own prior knowledge"
+    confidence: medium
+    address:
+      kind: namelist
+      file: "nlst.txt"
+      group: "params"
+      key: "Salb"
+
+  - name: z0sn
+    description: "Snow surface roughness length (turbulent exchange, EXCHNG 1)"
+    type: continuous
+    units: "m"
+    default: 0.001
+    range: [0.0001, 0.01]
+    transform: log
+    transform_family: "log"
+    scope: global
+    tie: null
+    activation: always
+    cite: "FSM2_user_guide_FSMuser.tex (default 0.001 m); FSM2_science_guide_FSMsci.tex (g_a, z_0=z0sn^{f_s}); range = own prior knowledge"
+    confidence: medium
+    address:
+      kind: namelist
+      file: "nlst.txt"
+      group: "params"
+      key: "z0sn"
+
+constraints:
+  - "asmn + 0.05 <= asmx"          # melting snow must stay darker than fresh snow
+
+runner:
+  kind: subprocess
+  command: ["python", "tools/calib_run.py", "--workdir", "{workdir}", "--out", "{metrics_json}"]
+  metrics_file: "{metrics_json}"
+  timeout: 900
+
+strategy:
+  cost_class: cheap                # one FSM2 point run over 5 years is ~1 s
+  default_algorithm: dds
+  algorithm_rationale: "DDS is the runner's only optimizer and suits a cheap, low-dimensional (5-param) single-objective search; ~60 proposals per free parameter (300) is a standard DDS budget that explores well while capping over-fit to the 3-year calibration window."
+  max_evaluations: 300
+  holdout:
+    kind: years
+    protocol: blocked_temporal
+    fraction: 0.4
+    grouping_key: water_year
+    generalization_axis: temporal
+    rationale: "Fixed protocol: calibrate on water years 2016-2018 (2015-10-01 to 2018-09-30) and hold out water years 2019-2020 (2018-10-01 to 2020-09-30); 2 of 5 contiguous water years = 0.4. Point SWE time series -> contiguous blocked-temporal split; the promotion claim is interannual transfer."
+    cite: "TASK fixed evaluation protocol"
+    confidence: high

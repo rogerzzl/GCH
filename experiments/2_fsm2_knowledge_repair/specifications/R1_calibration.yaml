@@ -1,0 +1,270 @@
+# =============================================================================
+# FSM2 calibration contract — open snow-pillow site, ~2700 m, western US
+# =============================================================================
+# WHY THIS CONTRACT LOOKS THE WAY IT DOES (plain-language rationale + sources)
+#
+# CONTEXT / PHYSICS BUILD
+#   The build is: ALBEDO 2 (prognostic age albedo), DENSTY 1 (age/compaction
+#   density), CONDCT 1 (density-dependent conductivity), EXCHNG 1 (stability-
+#   corrected turbulent exchange), HYDROL 1 (bucket), SGRAIN (temperature grain
+#   growth), SNFRAC 1 (linear snow-cover fraction), SWPART 0 (all SW diffuse),
+#   open ground VAI=0. Every parameter I free is one the science guide shows is
+#   ACTIVE under exactly these options (source: FSM2_science_guide_FSMsci.tex
+#   Table 6 "Used by" roles + the SWRAD/SRFEBAL/SNOW sections; the "Used by"
+#   column is also in FSM2_user_guide_FSMuser.tex &params table). I deliberately
+#   excluded parameters that are inert in this build:
+#     - Talb (ALBEDO 1 only), kfix (CONDCT 0 only), rfix (DENSTY 0 only),
+#       eta0/snda (DENSTY 2 only), nhyd (HYDROL 2 only) — not used here.
+#     - ALL canopy/veg parameters (acn0, acns, avg0, avgs, cvai, cveg, eunl,
+#       gsnf, hbas, kext, leaf, munl, svai, Tunl, Uunl, wcan) — VAI=0, so the
+#       CANOPY/INTERCEPT code is never entered (science guide §CANOPY, §SRFEBAL
+#       "Open areas Lambda=0"). Freeing them would be pure equifinality.
+#
+# WHY SWE (mass), and WHICH parameters actually move SWE at an OPEN site
+#   SWE is a MASS. It is changed only by snowfall (forcing, fixed), sublimation,
+#   and melt runoff (science guide §"Snow on the ground": Melt, Sublimation,
+#   HYDROL bucket). So the identifiable controls on the SWE curve are the ones
+#   that set (a) how much shortwave the pack absorbs -> melt energy, and (b) the
+#   turbulent (sensible/latent) exchange -> melt + sublimation. Snow DENSITY
+#   parameters (rhof, rcld, rmlt, rhow, trho) change snow DEPTH, not SWE, and
+#   touch SWE only weakly and indirectly (depth -> SNFRAC -> albedo). To respect
+#   C4 (few parameters, avoid equifinality) I left the density block OUT and
+#   kept a compact, SWE-sensitive 7-parameter set. Source for "which knobs move
+#   melt/sublimation": science guide §SWRAD (albedo update eqs), §SRFEBAL open-
+#   area turbulent flux eqs (roughness z0sn enters u*, g_a directly), §SNOW melt.
+#   This is my own prior knowledge applied to the documented equations.
+#
+# PARAMETER-BY-PARAMETER (default source = Table 6 of both guides):
+#   asmx  Max fresh-snow albedo. Default 0.85. Directly scales absorbed SW ->
+#         the single strongest melt-energy control. Range [0.70,0.95] spans the
+#         plausible clean-to-slightly-dirty fresh-snow albedo at a Sierra/Rockies
+#         open site (range = own prior knowledge; default = Table 6).
+#   asmn  Min (aged/melting) albedo. Default 0.50. Sets late-season melt rate.
+#         Range [0.30,0.70]: 0.30 ~ dirty/ripe old snow, 0.70 keeps it below
+#         fresh (own prior knowledge). Hard-constrained below asmx.
+#   tmlt  Melting-snow albedo decay timescale (h). Default 100. Governs how fast
+#         albedo collapses once the pack is isothermal -> melt acceleration and
+#         melt-out timing. Range [10,500] h; positive, ~1 order of magnitude ->
+#         log search (default Table 6; range own prior knowledge).
+#   tcld  Cold-snow albedo decay timescale (h). Default 1000. Governs mid-winter
+#         albedo decline between storms. Range [100,5000] h; log (default Table 6;
+#         range own prior knowledge).
+#   Salb  Snowfall mass needed to refresh albedo (kg m^-2). Default 10. Sets how
+#         readily storms reset albedo toward asmx -> winter energy absorption.
+#         Range [2,40]; log (default Table 6; range own prior knowledge).
+#   z0sn  Snow surface roughness length (m). Default 0.001. Under EXCHNG 1 it
+#         enters u*, 1/L_O and the aerodynamic conductance g_a (science guide
+#         §SRFEBAL open-area eqs) and thus sensible+latent heat -> melt and
+#         sublimation; a first-order and highly uncertain control. Range
+#         [0.0001,0.01] m spans reported snow z0 (own prior knowledge); log.
+#   hfsn  Snow-cover-fraction depth scale (m). Default 0.1. Under SNFRAC 1,
+#         f_s=min(h_s/hfsn,1) blends snow vs bare-ground albedo and so controls
+#         effective absorbed SW during shallow/patchy accumulation and melt-out
+#         (science guide §SWRAD f_s eqs). Range [0.02,0.5] m (own prior
+#         knowledge); log.
+#
+# TRANSFORMS
+#   asmx, asmn: bounded albedos searched over a narrow, near-linear window ->
+#     identity (transform_family "linear"). (logit is defensible but adds no
+#     value over such a narrow range.)
+#   tmlt, tcld, Salb, z0sn, hfsn: strictly positive, ~1+ order of magnitude of
+#     plausible values -> log so DDS perturbs them multiplicatively. The schema
+#     enum supports "log" directly. (own prior knowledge on search scaling.)
+#
+# TARGET
+#   var: snw — SWE as the model emits it. The stat text file column for snow
+#   water equivalent is "snw" (stage doc 05_output_analysis.md lists stat.txt =
+#   snd, snw, svg, ...; netCDF variable is also "snw" per user-guide netCDF
+#   table). Units kg m^-2 == mm water, matching the observed daily SWE in mm.
+#
+# OBJECTIVE
+#   metric: kge (maximize). Of the three offered (nse, kge, r), KGE decomposes
+#   into correlation (melt-out/accumulation timing), bias ratio (peak-SWE and
+#   total-mass magnitude), and variability ratio — all three are exactly what a
+#   seasonal SWE curve must get right, and KGE does not over-weight the single
+#   peak the way NSE does, nor ignore bias/magnitude the way r does. Secondary
+#   nse and r are reported for diagnosis. (Choice = own prior knowledge; the
+#   available metric set = the fixed evaluation protocol; NSE/R^2/bias framing
+#   also appears in 05_output_analysis.md.)
+#
+# OPTIMIZER + BUDGET
+#   default_algorithm: dds — the only optimizer this runner provides (fixed by
+#   protocol). DDS scales gracefully to a handful of continuous parameters and
+#   needs no population, which suits a cheap (~1 s) forward model.
+#   max_evaluations: 250 — this is the SEARCH PROPOSAL count only. With 7 free
+#   parameters that is ~36 proposals per dimension, adequate for DDS to converge
+#   on the smooth snow energy-balance response surface, while keeping wall time
+#   trivial. Commissioning/holdout/rescore runs are extra and NOT counted here.
+#   (Budget heuristic = own prior knowledge on DDS.)
+#
+# HOLDOUT (fixed by protocol)
+#   Calibrate WY2016-2018 (2015-10-01..2018-09-30); hold out WY2019-2020
+#   (2018-10-01..2020-09-30). Blocked temporal split, fraction 0.4, so the
+#   generalization claim is "transfers to unseen water years" (own knowledge;
+#   split mandated by the task protocol).
+# =============================================================================
+
+template_version: "calib-0.1"
+model_id: FSM2
+identity:
+  domain: snow
+  binding: FSM2_default_build            # ALBEDO2/DENSTY1/CONDCT1/EXCHNG1/HYDROL1/SGRAIN/SNFRAC1, SWPART0, VAI=0
+
+injection:
+  mode: runner
+
+targets:
+  - var: snw                             # SWE as emitted (stat.txt column / netCDF var); kg m^-2 == mm
+    weight: 1.0
+
+objective:
+  metric: kge
+  direction: maximize
+  secondary: [nse, r]
+
+parameters:
+  - name: asmx
+    description: "Maximum albedo for fresh snow (ALBEDO 2). Scales absorbed shortwave; strongest melt-energy control."
+    type: continuous
+    units: "1"
+    default: 0.85
+    range: [0.70, 0.95]
+    transform: identity
+    transform_family: "linear"
+    scope: global
+    tie: null
+    activation: always
+    address:
+      kind: namelist
+      file: "nlst.txt"
+      group: "params"
+      key: "asmx"
+
+  - name: asmn
+    description: "Minimum albedo for aged/melting snow (ALBEDO 2). Sets late-season melt rate."
+    type: continuous
+    units: "1"
+    default: 0.50
+    range: [0.30, 0.70]
+    transform: identity
+    transform_family: "linear"
+    scope: global
+    tie: null
+    activation: always
+    address:
+      kind: namelist
+      file: "nlst.txt"
+      group: "params"
+      key: "asmn"
+
+  - name: tmlt
+    description: "Melting-snow albedo decay timescale (ALBEDO 2). Governs albedo collapse of ripe snow -> melt-out timing."
+    type: continuous
+    units: "hour"
+    default: 100.0
+    range: [10.0, 500.0]
+    transform: log
+    transform_family: "log"
+    scope: global
+    tie: null
+    activation: always
+    address:
+      kind: namelist
+      file: "nlst.txt"
+      group: "params"
+      key: "tmlt"
+
+  - name: tcld
+    description: "Cold-snow albedo decay timescale (ALBEDO 2). Governs mid-winter albedo decline between storms."
+    type: continuous
+    units: "hour"
+    default: 1000.0
+    range: [100.0, 5000.0]
+    transform: log
+    transform_family: "log"
+    scope: global
+    tie: null
+    activation: always
+    address:
+      kind: namelist
+      file: "nlst.txt"
+      group: "params"
+      key: "tcld"
+
+  - name: Salb
+    description: "Snowfall mass to refresh albedo toward asmx (ALBEDO 2). Sets how readily storms reset albedo."
+    type: continuous
+    units: "kg m-2"
+    default: 10.0
+    range: [2.0, 40.0]
+    transform: log
+    transform_family: "log"
+    scope: global
+    tie: null
+    activation: always
+    address:
+      kind: namelist
+      file: "nlst.txt"
+      group: "params"
+      key: "Salb"
+
+  - name: z0sn
+    description: "Snow surface roughness length. Under EXCHNG 1 enters u*, Obukhov length and g_a -> turbulent melt+sublimation."
+    type: continuous
+    units: "m"
+    default: 0.001
+    range: [0.0001, 0.01]
+    transform: log
+    transform_family: "log"
+    scope: global
+    tie: null
+    activation: always
+    address:
+      kind: namelist
+      file: "nlst.txt"
+      group: "params"
+      key: "z0sn"
+
+  - name: hfsn
+    description: "Snow-cover-fraction depth scale (SNFRAC 1, f_s=min(h_s/hfsn,1)). Blends snow/bare albedo -> shallow-snow & melt-out energy."
+    type: continuous
+    units: "m"
+    default: 0.1
+    range: [0.02, 0.5]
+    transform: log
+    transform_family: "log"
+    scope: global
+    tie: null
+    activation: always
+    address:
+      kind: namelist
+      file: "nlst.txt"
+      group: "params"
+      key: "hfsn"
+
+# Hard feasibility: melting/aged albedo must stay below fresh-snow albedo.
+# An infeasible vector is rejected WITHOUT a model run (C5).
+constraints:
+  - "asmn + 0.05 <= asmx"
+
+strategy:
+  cost_class: cheap
+  default_algorithm: dds
+  algorithm_rationale: >
+    DDS is the fixed optimizer and is well suited to this low-dimensional (7
+    continuous parameters), cheap (~1 s/run) problem; 250 proposals (~36 per
+    dimension) let DDS converge on the smooth snow energy-balance surface while
+    keeping total wall time negligible.
+  max_evaluations: 250
+  holdout:
+    kind: years
+    protocol: blocked_temporal
+    fraction: 0.4
+    grouping_key: water_year
+    generalization_axis: temporal
+    rationale: >
+      Calibrate on water years 2016-2018 (2015-10-01 to 2018-09-30) and hold out
+      water years 2019-2020 (2018-10-01 to 2020-09-30). A contiguous blocked
+      temporal split (0.4 held out) is the correct protocol for a single-site
+      point time series and supports the promotion claim that the calibrated
+      parameters transfer to unseen water years, guarding against over-fitting.

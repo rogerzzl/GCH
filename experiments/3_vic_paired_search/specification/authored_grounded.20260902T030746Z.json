@@ -1,0 +1,43 @@
+{
+  "arm": "grounded",
+  "model": "VIC 5.1.0 classic driver (water-balance, 3-hourly) + Lohmann route_1.0 at Tangnaihai (唐乃亥), upper Yellow River source region",
+  "objective": "Maximize NSE on daily routed discharge (OUT_RUNOFF + OUT_BASEFLOW routed to gauge TNH)",
+  "optimizer": "Fixed by design to an LLM proposal loop over the search box; the KI's own strategy.default_algorithm is DDS (single scalarized objective, cheap-ish per eval, no gradients), which is the natural comparison baseline for a global single-objective calibration.",
+  "params": {
+    "binfilt": {
+      "range": [0.001, 0.5],
+      "transform": "log",
+      "rationale": "KI calibration.yaml sets range = hard_bounds = [0.001, 0.5] with transform log; this is the standard VIC b_infilt physical span cited to DeMaria 2007 (Monte Carlo VIC), Gou 2020 (VIC China calibration), and Sepulveda 2022 (VIC hydroclimatic gradient DELSA). Log transform because runoff response is strongest at small b_infilt and the parameter spans >2 decades."
+    },
+    "Ws": {
+      "range": [0.2, 1.0],
+      "transform": "linear",
+      "rationale": "KI range = hard_bounds = [0.2, 1.0], transform identity (linear). Ws is a fraction of maximum bottom-layer moisture where non-linear baseflow begins; bounded on physical grounds and searched linearly. Cited to DeMaria 2007 and Sepulveda 2022."
+    },
+    "Ds": {
+      "range": [0.0001, 1.0],
+      "transform": "log",
+      "rationale": "KI range = hard_bounds = [0.0001, 1.0], transform log. Ds is the fraction of Dsmax at which the non-linear ARNO baseflow branch begins; spanning 4 decades down to near-zero, so log sampling. Cited to DeMaria 2007 and Sepulveda 2022."
+    },
+    "Dsmax": {
+      "range": [0.1, 30.0],
+      "transform": "log",
+      "rationale": "KI range = hard_bounds = [0.1, 30.0] mm/day, transform log. Dsmax is the maximum baseflow velocity out of the bottom layer; the [0.1, 30] mm/day span with log sampling is the DeMaria 2007 / Sepulveda 2022 physical range."
+    },
+    "depth2": {
+      "range": [0.15, 1.50],
+      "transform": "log",
+      "rationale": "KI range = hard_bounds = [0.15, 1.50] m, transform log. Layer-2 thickness is the dominant root-zone store controlling both runoff generation and total ET (Sepulveda 2022 ranks Depth2 for OUT_RUNOFF and OUT_EVAP; Gou 2020 China). Box chosen so depth1<=depth2 and depth1+depth2+depth3<=3.9 m stay feasible everywhere."
+    },
+    "depth3": {
+      "range": [0.30, 2.20],
+      "transform": "log",
+      "rationale": "KI range = hard_bounds = [0.30, 2.20] m, transform log. Layer-3 is the baseflow reservoir setting recession volume and low-flow persistence (Sepulveda 2022, Gou 2020). Upper bound trimmed to 2.20 m so max total depth 0.15+1.50+2.20 = 3.85 m stays below VIC's 4.0 m thermal damping depth."
+    }
+  },
+  "sources_read": [
+    "<model_server>/models/VIC/knowledge_infrastructure/calibration.yaml",
+    "<model_server>/models/VIC/knowledge_infrastructure/CAPABILITY_INVENTORY.md"
+  ],
+  "notes": "All 6 ranges, transforms, and hard_bounds are taken directly from the KI calibration.yaml parameters: blocks, which cite DeMaria 2007 (demaria2007_vic_monte_carlo), Gou 2020 (gou2020_vic_china_calibration), and Sepulveda 2022 (sepulveda2022_vic_hydroclimatic_gradient); for each of these 6 params the KI's range equals its hard_bounds, so no widening/narrowing was needed. Transform 'identity' in the KI is reported here as 'linear' per the required schema. The soil-depth ranges are jointly feasible: depth1<=depth2 and depth1+depth2+depth3<=3.9 m (VIC damping depth 4.0 m) hold across the whole box. Uncalibrated baseline (calib/reference_run.json) is NSE 0.632 with PBIAS +16.75% (a volume bias); the baseflow (Ds/Dsmax/Ws) and depth (depth2/depth3) levers in this set are the KI-identified controls able to close that volume error. No blinded files (answer/zhu/benchmark/cost_table, reproduction/ specs, or any solved optimum under .kdt_runs/.kdt_candidates/case_params) were read; no web search performed."
+}

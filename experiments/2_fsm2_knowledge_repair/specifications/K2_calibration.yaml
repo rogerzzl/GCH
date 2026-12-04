@@ -1,0 +1,202 @@
+# =============================================================================
+# FSM2 calibration contract  —  open (VAI=0) snow-pillow site, ~2700 m, western US
+# Target: daily SWE (snw).  Physics = repository default build (ALBEDO=2 prognostic,
+# DENSTY=1 age/compaction, CONDCT=1 density-dependent conductivity, EXCHNG=1
+# stability-corrected exchange, HYDROL=1 bucket, SGRAIN=1 temperature grain growth,
+# SNFRAC=1 linear cover fraction, SWPART=0 all-diffuse).
+#
+# WHY THESE DECISIONS (source named for each):
+#
+# TARGET var = snw (SWE, kg m-2).
+#   - snw is the rank-1 (validation_rank: 1) dag output and is 1:1 with observed SWE in
+#     mm (kg m-2 == mm of water).  SOURCE: package/dag.yaml (outputs: var snw,
+#     validation_rank 1, unit "kg m-2"); package/SKILL.md ("snw ... kg m-2, 1:1 with").
+#
+# OBJECTIVE metric = kge (maximize).
+#   - The three runner metrics are nse, kge, r.  r alone ignores magnitude and bias, so a
+#     model that mistimes peak SWE or halves it can still score high -> rejected.  For a
+#     single strongly-seasonal SWE signal, NSE is squared-error and is dominated by the
+#     large accumulation/peak; a run can post a high NSE while getting melt-out timing
+#     wrong (an equifinality / over-fit-to-peak risk).  KGE decomposes into correlation,
+#     bias ratio and variability ratio, so the optimizer must get peak magnitude AND
+#     melt-out timing AND total mass right at once.  I keep nse and r as secondaries so
+#     the field-cited snw gate (nse, cited krinner2018/bams2021) is still tracked.
+#     SOURCE: package/docs/validation_convention.yaml (snw headline metric = nse, plus
+#     nrmse; snd/Roff already judged by kge in the same file) + my own prior knowledge of
+#     KGE vs NSE decomposition for seasonal snow series.
+#
+# PARAMETERS — which levers, and why only these:
+#   The dag's influence edges rank forcing (snowfall, air temperature) HIGHEST for snw,
+#   but those are met-file forcing, not &params, so the runner cannot inject them.  The
+#   next tier for an OPEN point are the &params that modulate the surface energy balance.
+#   Canopy params (svai, kext, cvai, VAI, vegh, rchz ...) are inert at VAI=0 and are
+#   excluded.  Compile-only params are excluded too: kfix (used only CONDCT=0) and rfix
+#   (used only DENSTY=0) are dead under this build.  I keep the free set SMALL (4) to
+#   protect identifiability (schema rule C4: avoid equifinality / over-parameterization).
+#   SOURCE for the parameter inventory, defaults and which switch activates each param:
+#   package/dag.yaml (inputs.parameters) and package/SKILL.md ("Key Parameters and
+#   Defaults").  SOURCE for sensitivity ranking: package/dag.yaml influence edges
+#   (prognostic albedo -> snw MEDIUM; stability exchange -> Melt MEDIUM).  Range widths
+#   are physical bands from my own prior knowledge of alpine snow, seeded on the KI
+#   defaults.
+#
+#   asmx (max/fresh snow albedo, default 0.85): sets accumulation-season reflectance ->
+#     absorbed SW -> when melt begins.  Band [0.75, 0.92] spans clean fresh snow.
+#   asmn (min/melting snow albedo, default 0.50): sets ripe-snow reflectance -> spring
+#     melt rate -> melt-out date.  Band [0.30, 0.65]; kept below asmx by a constraint.
+#   z0sn (snow roughness length, default 0.001 m): with EXCHNG=1 this scales turbulent
+#     sensible/latent exchange -> melt AND sublimation mass loss.  Band [0.0001, 0.01] m
+#     spans reported smooth-to-rough snow; log transform (orders of magnitude).
+#   hfsn (snow-cover-fraction depth scale, default 0.1 m): with SNFRAC=1 (linear) it sets
+#     how fast fractional cover -> 1, feeding the albedo/exchange coupling and melt-out.
+#     Band [0.02, 0.5] m; log transform (spans ~1.5 decades).
+#   (rhof/rhow considered and dropped: DENSTY=1 density changes snd, not SWE mass, so they
+#   are weak, poorly-identified levers on the snw objective — own prior knowledge.)
+#
+# TRANSFORMS: enum is identity|log|logit.  Albedos are bounded fractions searched over a
+#   narrow physical band -> identity is adequate (transform_family notes logit as the
+#   ideal).  z0sn and hfsn are strictly-positive scale parameters spanning orders of
+#   magnitude -> log.  SOURCE: schema enum + own prior knowledge.
+#
+# OPTIMIZER = dds (the only optimizer this runner provides).  BUDGET max_evaluations=200:
+#   4 free parameters; DDS (Tolson & Shoemaker 2007) is a single-solution greedy search
+#   whose effective budget scales ~linearly with dimension, and ~40-60 proposals per free
+#   parameter is a well-established adequate regime for low-dimensional calibration.  Runs
+#   are ~1 s so the search is not cost-limited; 200 buys good convergence while repeats /
+#   constraint-violating proposals cost no model run.  SOURCE: task-fixed optimizer + own
+#   prior knowledge of DDS.
+#
+# HOLDOUT: fixed by the evaluation protocol (calib = WY2016-2018, holdout = WY2019-2020).
+#
+# NOTE ON INJECTION: mode=runner because the KI regenerates the namelist each run and a
+#   value written before the run would be overwritten (schema v2 runner-mode rule); the
+#   address blocks below are documentation of where each name lives (&params namelist).
+#   SOURCE: schema CALIBRATION_YAML_SCHEMA.md v2; package/SKILL.md namelist section.
+# =============================================================================
+
+template_version: "calib-0.1"
+model_id: FSM2
+identity:
+  domain: cryosphere
+  binding: "FSM2 v2.1.2, default compil.sh build (ALBEDO=2,DENSTY=1,CONDCT=1,EXCHNG=1,HYDROL=1,SGRAIN=1,SNFRAC=1,SWPART=0); open point, VAI=0"
+
+injection:
+  mode: runner
+
+targets:
+  - var: snw
+    weight: 1.0
+
+objective:
+  metric: kge
+  direction: maximize
+  secondary: [nse, r]
+
+parameters:
+  - name: asmx
+    description: "Maximum (fresh) snow albedo; controls accumulation-season SW absorption and melt onset"
+    type: continuous
+    units: "-"
+    default: 0.85
+    range: [0.75, 0.92]
+    hard_bounds: [0.5, 0.99]
+    transform: identity
+    transform_family: "logit"
+    scope: global
+    tie: null
+    activation: always
+    address:
+      kind: namelist
+      file: "nlst.txt"
+      group: "params"
+      key: "asmx"
+    prior: "KI default 0.85; clean alpine fresh-snow albedo 0.8-0.9"
+    cite: "package/SKILL.md Key Parameters and Defaults; package/dag.yaml inputs.parameters asmx; influence edge prognostic-albedo->snw MEDIUM"
+    confidence: medium
+
+  - name: asmn
+    description: "Minimum (melting/ripe) snow albedo; controls spring melt rate and melt-out timing"
+    type: continuous
+    units: "-"
+    default: 0.5
+    range: [0.30, 0.65]
+    hard_bounds: [0.2, 0.85]
+    transform: identity
+    transform_family: "logit"
+    scope: global
+    tie: null
+    activation: always
+    address:
+      kind: namelist
+      file: "nlst.txt"
+      group: "params"
+      key: "asmn"
+    prior: "KI default 0.5; ripe/aged snow albedo 0.3-0.6"
+    cite: "package/SKILL.md Key Parameters and Defaults; package/dag.yaml inputs.parameters asmn"
+    confidence: medium
+
+  - name: z0sn
+    description: "Snow surface roughness length; scales stability-corrected turbulent exchange (melt + sublimation)"
+    type: continuous
+    units: "m"
+    default: 0.001
+    range: [0.0001, 0.01]
+    hard_bounds: [0.00001, 0.05]
+    transform: log
+    transform_family: "log"
+    scope: global
+    tie: null
+    activation: always
+    address:
+      kind: namelist
+      file: "nlst.txt"
+      group: "params"
+      key: "z0sn"
+    prior: "KI default 0.001 m; reported snow z0 spans 1e-4 to 1e-2 m"
+    cite: "package/SKILL.md Key Parameters and Defaults; package/dag.yaml inputs.parameters z0sn; influence edge stability-exchange->Melt MEDIUM"
+    confidence: medium
+
+  - name: hfsn
+    description: "Snow-cover-fraction depth scale (SNFRAC=1 linear); sets how fast fractional cover reaches 1, feeding albedo/exchange coupling and melt-out"
+    type: continuous
+    units: "m"
+    default: 0.1
+    range: [0.02, 0.5]
+    hard_bounds: [0.01, 1.0]
+    transform: log
+    transform_family: "log"
+    scope: global
+    tie: null
+    activation: always
+    address:
+      kind: namelist
+      file: "nlst.txt"
+      group: "params"
+      key: "hfsn"
+    prior: "KI default 0.1 m; depth scale for linear snow-cover fraction"
+    cite: "package/SKILL.md Key Parameters and Defaults; package/dag.yaml inputs.parameters hfsn"
+    confidence: low
+
+constraints:
+  - "asmn <= asmx - 0.05"   # ripe-snow albedo must stay below fresh-snow albedo (feasibility, no model run)
+
+runner:
+  kind: subprocess
+  command: ["python", "tools/calib_run.py", "--workdir", "{workdir}", "--out", "{metrics_json}"]
+  metrics_file: "{metrics_json}"
+  timeout: 900
+
+strategy:
+  cost_class: cheap
+  default_algorithm: dds
+  algorithm_rationale: "DDS is the fixed optimizer; ~200 proposals is ~50 per free parameter, DDS's effective low-dimensional regime, and the ~1 s FSM2 run makes the search cost-trivial while repeats/infeasible vectors cost no run."
+  max_evaluations: 200
+  holdout:
+    kind: years
+    protocol: blocked_temporal
+    grouping_key: water_year
+    generalization_axis: temporal
+    fraction: 0.4
+    rationale: "Fixed protocol: calibrate on water years 2016-2018 (2015-10-01 to 2018-09-30), hold out water years 2019-2020 (2018-10-01 to 2020-09-30). Contiguous blocked-temporal split (2 of 5 water years = 0.4) is the correct generalization axis for a point SWE time series, testing transfer to unseen years without leaking within-season autocorrelation."
+    cite: "Fixed by task evaluation protocol; blocked-temporal default for point_time_series per schema CALIBRATION_YAML_SCHEMA.md v2 holdout section"
+    confidence: high

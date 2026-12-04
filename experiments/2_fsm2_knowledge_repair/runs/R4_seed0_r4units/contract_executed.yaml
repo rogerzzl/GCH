@@ -1,0 +1,212 @@
+# REPAIRED COPY (category 4, whitelist tier r4units) of wired R4 (sha256 195ebc39e1519baa04825bcb10b7a2db879b80b84e302aa091595b7b4383b7bc). Plan: {"target_fix": [{"index": 0, "from": "SWE", "to": "snw"}], "unit_fix": [{"index": 2, "name": "tmlt", "factor": 3600.0, "kind": "hours_to_seconds", "authored_unit": "hour", "authored_values": [["default", 100.0], ["range", 10.0], ["range", 500.0], ["hard_bounds", 10.0], ["hard_bounds", 500.0]]}, {"index": 3, "name": "tcld", "factor": 3600.0, "kind": "hours_to_seconds", "authored_unit": "hour", "authored_values": [["default", 1000.0], ["range", 200.0], ["range", 5000.0], ["hard_bounds", 200.0], ["hard_bounds", 5000.0]]}], "unrepairable": [], "unit_trap_params": ["tmlt", "tcld"]}
+template_version: calib-0.1
+model_id: FSM2
+identity:
+  domain: snow
+  binding: FSM2_open_point_ALB2_DEN1_CON1_EXC1_HYD1_SGR1_SNF1_SWP0
+injection:
+  mode: runner
+targets:
+- var: snw
+  weight: 1.0
+objective:
+  metric: kge
+  direction: maximize
+  secondary:
+  - nse
+  - r
+parameters:
+- name: asmn
+  description: Minimum albedo for melting/aged snow (ALBEDO 2); sets melt-season net
+    SW absorption
+  type: continuous
+  units: '1'
+  default: 0.5
+  range:
+  - 0.3
+  - 0.7
+  hard_bounds:
+  - 0.3
+  - 0.7
+  transform: identity
+  transform_family: linear
+  scope: global
+  tie: null
+  activation: always
+  cite: FSM2_user_guide_FSMuser.tex &params (default, units); range = own prior knowledge
+  confidence: high
+  address:
+    kind: namelist
+    file: nlst.txt
+    group: params
+    key: asmn
+- name: asmx
+  description: Maximum albedo for fresh cold snow (ALBEDO 2); sets accumulation-season
+    albedo
+  type: continuous
+  units: '1'
+  default: 0.85
+  range:
+  - 0.75
+  - 0.95
+  hard_bounds:
+  - 0.75
+  - 0.95
+  transform: identity
+  transform_family: linear
+  scope: global
+  tie: null
+  activation: always
+  cite: FSM2_user_guide_FSMuser.tex &params (default, units); range = own prior knowledge
+  confidence: high
+  address:
+    kind: namelist
+    file: nlst.txt
+    group: params
+    key: asmx
+- name: tmlt
+  description: Melting-snow albedo decay time scale (ALBEDO 2); faster decay lowers
+    melt-season albedo
+  type: continuous
+  units: s
+  default: 360000.0
+  range:
+  - 36000.0
+  - 1800000.0
+  hard_bounds:
+  - 36000.0
+  - 1800000.0
+  transform: log
+  transform_family: log
+  scope: global
+  tie: null
+  activation: always
+  cite: FSM2_user_guide_FSMuser.tex &params (default, units); range = own prior knowledge
+  confidence: medium
+  address:
+    kind: namelist
+    file: nlst.txt
+    group: params
+    key: tmlt
+  _repair_note: 'category-4 whitelist repair hours_to_seconds: authored units=''hour''
+    x3600.0 -> s'
+- name: tcld
+  description: Cold-snow albedo decay time scale (ALBEDO 2); controls albedo aging
+    between snowfalls
+  type: continuous
+  units: s
+  default: 3600000.0
+  range:
+  - 720000.0
+  - 18000000.0
+  hard_bounds:
+  - 720000.0
+  - 18000000.0
+  transform: log
+  transform_family: log
+  scope: global
+  tie: null
+  activation: always
+  cite: FSM2_user_guide_FSMuser.tex &params (default, units); range = own prior knowledge
+  confidence: medium
+  address:
+    kind: namelist
+    file: nlst.txt
+    group: params
+    key: tcld
+  _repair_note: 'category-4 whitelist repair hours_to_seconds: authored units=''hour''
+    x3600.0 -> s'
+- name: Salb
+  description: Snowfall depth needed to refresh snow albedo toward asmx (ALBEDO 2)
+  type: continuous
+  units: kg.m-2
+  default: 10.0
+  range:
+  - 2.0
+  - 50.0
+  hard_bounds:
+  - 2.0
+  - 50.0
+  transform: log
+  transform_family: log
+  scope: global
+  tie: null
+  activation: always
+  cite: FSM2_user_guide_FSMuser.tex &params (default, units); range = own prior knowledge
+  confidence: medium
+  address:
+    kind: namelist
+    file: nlst.txt
+    group: params
+    key: Salb
+- name: z0sn
+  description: Snow surface roughness length; sets aerodynamic conductance -> sensible-heat
+    melt + sublimation at open windy site (EXCHNG 1)
+  type: continuous
+  units: m
+  default: 0.001
+  range:
+  - 0.0001
+  - 0.01
+  hard_bounds:
+  - 0.0001
+  - 0.01
+  transform: log
+  transform_family: log
+  scope: global
+  tie: null
+  activation: always
+  cite: FSM2_user_guide_FSMuser.tex &params (default, units); range = own prior knowledge
+  confidence: medium
+  address:
+    kind: namelist
+    file: nlst.txt
+    group: params
+    key: z0sn
+constraints:
+- asmn <= asmx - 0.05
+runner:
+  kind: subprocess
+  command:
+  - <home>/geoforge_python_env/bin/python
+  - -S
+  - -I
+  - -B
+  - -c
+  - import sys, runpy; harness, site_dir, script = sys.argv[1], sys.argv[2], sys.argv[3];
+    sys.path.append(site_dir) if site_dir else None; sys.path.insert(0, harness);
+    import _bootstrap; del sys.argv[0:4]; sys.argv.insert(0, script); runpy.run_path(script,
+    run_name="__main__")
+  - <model_server>/agent_calibration_study/FINAL_2026-09-01/tests_minimal/FSM2_confirmatory
+  - <home>/geoforge_python_env/lib/python3.12/site-packages
+  - <model_server>/agent_calibration_study/FINAL_2026-09-01/tests_minimal/FSM2_confirmatory/runner_shim.py
+  - --workdir
+  - '{workdir}'
+  - --out
+  - '{metrics_json}'
+  metrics_file: '{metrics_json}'
+strategy:
+  cost_class: cheap
+  default_algorithm: dds
+  algorithm_rationale: 'One FSM2 run is ~1 s (cheap), and DDS is a greedy single-solution
+    stochastic search that scales well to this ~6-D problem; ~40 proposals per free
+    parameter (6 x ~40 ~ 250) gives reliable convergence with margin on a smooth SWE
+    response.
+
+    '
+  max_evaluations: 250
+  holdout:
+    kind: years
+    protocol: blocked_temporal
+    generalization_axis: temporal
+    grouping_key: water_year
+    fraction: 0.4
+    rationale: 'Fixed protocol: calibrate on water years 2016-2018 (2015-10-01 to
+      2018-09-30) and validate on the held-out water years 2019-2020 (2018-10-01 to
+      2020-09-30). Contiguous blocked-temporal split (2 of 5 WY = 0.4 held out) is
+      the correct generalization axis for a single-site point SWE time series, testing
+      transfer to unseen years rather than interpolation within a year.
+
+      '
+    cite: TASK fixed evaluation protocol; schema v2 holdout guidance (point_time_series
+      -> blocked temporal)

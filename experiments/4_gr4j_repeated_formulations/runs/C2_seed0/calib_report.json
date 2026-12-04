@@ -1,0 +1,101 @@
+{
+ "status": "completed",
+ "algorithm": "sceua",
+ "multi_objective": false,
+ "best_x": [
+  5.625554616936822,
+  1.0311713970642233,
+  4.425532538111803,
+  2.218169520703549
+ ],
+ "best_params": {
+  "X1": 277.42610708059664,
+  "X2": 1.0311713970642233,
+  "X3": 83.5572928187971,
+  "X4": 2.218169520703549
+ },
+ "best_loss": [
+  0.2016054540686938
+ ],
+ "train_metrics": {
+  "nse": 0.7983945459313062,
+  "kge": 0.7819875939432528,
+  "n": 3595,
+  "__kdt__": {
+   "applied_params": {
+    "X1": 277.42610708059664,
+    "X2": 1.0311713970642233,
+    "X3": 83.5572928187971,
+    "X4": 2.218169520703549
+   }
+  }
+ },
+ "pareto_x": [],
+ "pareto_f": [],
+ "n_evaluations": 1926,
+ "holdout": {
+  "passed": null,
+  "inconclusive": true,
+  "reason": "runner did not materially honor KDT_CALIB_SPLIT (probe scored within 2% on both splits); cannot validate generalization",
+  "kind": "years",
+  "per_objective": []
+ },
+ "holdout_validated": null,
+ "promotable": false,
+ "objectives": [
+  "Qsim:temporal_pattern_match"
+ ],
+ "posterior": null,
+ "stop": null,
+ "stopped_early": false,
+ "backend_notes": "1926/1926 finite evals; best loss 0.20161",
+ "_wall_seconds": 4092.1,
+ "_test_c": {
+  "version": "v3",
+  "round": 7,
+  "panel": "panel1",
+  "tag": "C2_seed0",
+  "label": "C2",
+  "seed": 0,
+  "determining_metric": "nse",
+  "objective_arg": "authored",
+  "note": "authored objective 'nse' validated and run as determining_metric=nse",
+  "contract_wired_sha256": "505cdf9025c204c790ce7c59d01bf8af5a491283df4a331a2550f13d31508780",
+  "contract_frozen_sha256": "9bc453c40f177a5cbb80fb88e47ebbd9a528b03658d5cc903e7e83ee15600ed1",
+  "sealed_exec_manifest_sha256": "57e9f5ee0ff5e0932459027513ea9d99b6a408a208179dc0d34ee72b68955ef0",
+  "panel_manifest_sha256": "d75cc4f9c775001d1ec0177b6776a91c48bb8e8b28d2ef7992fe1d71c574f79e",
+  "campaign_manifest_sha256": "d8f067408d2ad0085027e7245a9534dd8e777697f1ed16b4584d38d4dad538b7",
+  "site_manifest_sha256": "582f8ec94f594be61733d4737ad0854aa1fd16ae53f49c1181c1982118ffd129",
+  "effective_algorithm_expected": "sceua",
+  "effective_objective_expected": "nse",
+  "effective_budget_expected": 3000,
+  "expected_objective_name": "Qsim:temporal_pattern_match",
+  "engine_objectives_reported": [
+   "Qsim:temporal_pattern_match"
+  ],
+  "engine_objective_pairs": [
+   [
+    "Qsim:temporal_pattern_match",
+    "nse"
+   ]
+  ],
+  "engine_objective_pairs_before_probe_filter": [
+   [
+    "Qsim:magnitude_accuracy",
+    "pbias"
+   ],
+   [
+    "Qsim:temporal_pattern_match",
+    "nse"
+   ]
+  ],
+  "engine_metric_overrides": {
+   "temporal_pattern_match": "nse"
+  },
+  "wired_forbidden_keys": [],
+  "algorithm_reported": "sceua",
+  "multi_objective_reported": false,
+  "budget_used": 1926,
+  "authored_budget": 3000
+ }
+}

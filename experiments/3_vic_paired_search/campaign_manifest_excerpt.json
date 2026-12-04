@@ -1,0 +1,214 @@
+{
+ "campaign": "TEST_A_v2_AO_vs_IL_VIC_Tangnaihai",
+ "created_utc": "2026-09-04T09:13:58Z",
+ "status": "PRE-DECLARED; frozen before launch. Any change requires a NEW dated manifest and a NEW out_root.",
+ "objective": {
+  "contract": "Maximize NSE on daily routed discharge (OUT_RUNOFF + OUT_BASEFLOW routed to gauge TNH)",
+  "harness_loss": "1 - NSE (calibration split), pure"
+ },
+ "split": {
+  "calibration": {
+   "score": [
+    "2007-01-01",
+    "2011-12-31"
+   ],
+   "sim": [
+    2005,
+    2011
+   ]
+  },
+  "holdout": {
+   "score": [
+    "2012-01-01",
+    "2016-12-31"
+   ],
+   "sim": [
+    2005,
+    2016
+   ]
+  },
+  "source": "calib_run.py SPLITS (same as E4)"
+ },
+ "search_domain": [
+  {
+   "name": "binfilt",
+   "native_bounds": [
+    0.001,
+    0.5
+   ],
+   "runner_default": 0.3,
+   "search_bounds": [
+    -3.0,
+    -0.3010299956639812
+   ],
+   "transform": "log"
+  },
+  {
+   "name": "Ws",
+   "native_bounds": [
+    0.2,
+    1.0
+   ],
+   "runner_default": 0.7,
+   "search_bounds": [
+    0.2,
+    1.0
+   ],
+   "transform": "linear"
+  },
+  {
+   "name": "Ds",
+   "native_bounds": [
+    0.0001,
+    1.0
+   ],
+   "runner_default": 0.02,
+   "search_bounds": [
+    -4.0,
+    0.0
+   ],
+   "transform": "log"
+  },
+  {
+   "name": "Dsmax",
+   "native_bounds": [
+    0.1,
+    30.0
+   ],
+   "runner_default": 10.0,
+   "search_bounds": [
+    -1.0,
+    1.4771212547196624
+   ],
+   "transform": "log"
+  },
+  {
+   "name": "depth2",
+   "native_bounds": [
+    0.15,
+    1.5
+   ],
+   "runner_default": 0.3,
+   "search_bounds": [
+    -0.8239087409443188,
+    0.17609125905568124
+   ],
+   "transform": "log"
+  },
+  {
+   "name": "depth3",
+   "native_bounds": [
+    0.3,
+    2.2
+   ],
+   "runner_default": 1.5,
+   "search_bounds": [
+    -0.5228787452803376,
+    0.3424226808222063
+   ],
+   "transform": "log"
+  }
+ ],
+ "contract": {
+  "sha256": "59f89e919cc5ffa002b70c19d153ed588624033beb32f6f29af6cdd8417f8f2f",
+  "file": "specification/authored_grounded.20260902T030746Z.json"
+ },
+ "arms": {
+  "ao": "spotpy DDS from the shared design (ao_backend.py)",
+  "il": "LLM proposal loop from the shared design with raw-proposal validation (il_backend.py)"
+ },
+ "ao_algorithm": {
+  "algorithm": "dds",
+  "library": "spotpy",
+  "r": 0.2,
+  "start": "x_initial = best finite design point, else design point 0 (dds.py sample(x_initial=...))",
+  "version": "1.6.7"
+ },
+ "ao_all_design_failed_rule": "if every shared design point fails, DDS still runs the remaining budget starting from design point 0 (the runner default); the replicate is never short of budget",
+ "shared_initial_design": {
+  "content": "runner default + LHS(n-1) in the transformed box, numpy RandomState(rep); evaluated first by BOTH arms, counted in the budget",
+  "n": 5
+ },
+ "design_structure": "MATCHED BLOCKS: AO rep k and IL rep k share the same initial design (block k). The block is the shared design, not the RNG (IL is unseedable). Analysis is block-preserving (paired).",
+ "n_replicates_per_arm": 10,
+ "replicate_ids": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10
+ ],
+ "seeds": {
+  "ao": "numpy seed = rep id (DDS + design)",
+  "il": "design seed = rep id; the LLM itself is UNSEEDABLE"
+ },
+ "budget_evaluations_per_replicate": 150,
+ "stopping": "budget cap only: a replicate is DONE only when exactly `budget` calibration evaluations were run",
+ "checkpoints": [
+  30,
+  60,
+  100,
+  150
+ ],
+ "primary_endpoint": "validation NSE (holdout split) of the best-calibration vector at budget exhaustion",
+ "secondary_endpoints": [
+  "best calibration NSE at checkpoints",
+  "across-replicate spread",
+  "IL rejected-proposal rate and FAILED count",
+  "simulation failures (non-finite)",
+  "LLM calls/tokens (outcome, not equalized)",
+  "wall time",
+  "duplicate-vector counts (exact)",
+  "boundary occupancy per parameter (exact and 1%)"
+ ],
+ "analysis": {
+  "ci": "block-resampled (pair) bootstrap, 10000 resamples, seed 0, percentile 95% CI of median(d)",
+  "companion_estimate": "Hodges-Lehmann (median of Walsh averages of d) reported beside median(d)",
+  "design": "PAIRED BLOCKS: d_k = valNSE(AO, block k) - valNSE(IL, block k), k = 1..n",
+  "estimand": "median of the paired differences d_k",
+  "min_finite_endpoints_per_arm": 7,
+  "min_n_inferential": 10,
+  "non_inferiority_margin": 0.02,
+  "readout": "AO non-inferior to IL if the lower 95% pair-bootstrap bound of median(d) > -0.02; IL better if median(d) < -0.02 and the CI excludes 0; otherwise inconclusive; reported either way",
+  "replicate_selection": "exactly one terminal DONE/FAILED attempt per (arm, rep) (see outcome_rules.completeness)",
+  "sensitivities": {
+   "S1": "exclude blocks with a FAILED IL replicate",
+   "S2": "exclude blocks with an imputed no-finite endpoint",
+   "S3": "unpaired Mann-Whitney U (reported, not primary)"
+  },
+  "sensitivity_note": "with n = min_n_inferential = 10 blocks, S1/S2 (which drop blocks) can NEVER be inferential in the real campaign; they are descriptive by construction",
+  "small_n_rule": "any block set with fewer than min_n_inferential blocks (primary or sensitivity) reports median(d) and the Hodges-Lehmann estimate ONLY — no CI, no p-value, no read-out",
+  "tests": [
+   "exact sign-flip permutation test on median(d) (all 2^n sign patterns)",
+   "Wilcoxon signed-rank on d (scipy, exact, two-sided) as the conventional companion"
+  ]
+ },
+ "outcome_rules": {
+  "DONE_finite": "validation NSE of the best calibration vector",
+  "FAILED_IL": "validation NSE of the best calibration vector at the moment of failure (what the method delivered; it may be a shared-design point). Enters the primary paired analysis in its block, flagged; the failure rate is a secondary endpoint; sensitivity S1 excludes failed blocks.",
+  "completeness": "the primary analysis FAILS CLOSED unless every declared (arm, rep) has exactly ONE terminal DONE/FAILED attempt whose summary cites this manifest's sha256 and (DONE) ran exactly `budget` evaluations; extra terminal attempts for one (arm, rep) are an error, not a choice.",
+  "imputation_preconditions": "imputation is defined ONLY if the finite pool is non-empty AND each arm has at least 7 finite endpoints; otherwise the analysis REFUSES inference (status REFUSED_NO_FINITE_ENDPOINT / REFUSED_TOO_FEW_FINITE_ENDPOINTS) and reports only the per-replicate table.",
+  "no_finite_endpoint": "a terminal replicate with no finite validation NSE (all calibration evaluations non-finite, or the holdout run failed) is assigned the minimum finite validation NSE observed in the campaign (pooled over both arms) — rank-preserving worst outcome — and flagged; sensitivity S2 excludes those blocks.",
+  "unaccounted_attempts": "an attempt dir with no DONE/FAILED/CRASH marker (died before the Evaluator, SIGKILLed) is listed as unaccounted and the analysis REFUSES unless --interim."
+ },
+ "terminal_states": {
+  "CRASH": "harness fault (LLM transport exhausted after backoff, model-pin violation, CLI version/hash mismatch, unexpected exception): CRASH.json, no DONE/FAILED, kept as evidence, RELAUNCHED as a fresh attempt. Never enters the sample.",
+  "DONE": "exactly `budget` calibration evaluations, then one holdout evaluation of the best vector; DONE.json",
+  "FAILED": "IL only: 5 consecutive rejected proposals (method failure). FAILED.json + summary.json, no DONE.json. A pre-declared method OUTCOME, never relaunched, never a completed primary endpoint at budget."
+ },
+ "invalid_proposal_rule": "IL raw proposal validated before any run: stop_reason not exactly end_turn / not JSON / extra top-level keys / missing or unknown parameter / non-numeric / out of bounds / duplicate of an evaluated vector / reasoning shorter than 60 chars => rejected, logged, NO evaluation consumed; a short or EMPTY reply is a rejection like any other (never a crash); 5 consecutive => FAILED",
+ "llm_transport_rule": "LLM transport failures (CLI non-zero exit, timeout, API error, non-JSON wrapper) are NOT invalid proposals: 6 attempts with 5 waits 10/30/90/270/600 s (total 1000 s); if exhausted the ATTEMPT CRASHES (CRASH.json, no DONE.json), is kept as evidence, and is relaunched as a fresh attempt. Nothing from a crashed attempt enters the sample; transport retries are counted separately.",
+ "vic_timeout_rule": "calib_run.py subprocess killed after 7200 s => scored as a failed evaluation (+inf), counted in n_failed_evals, identically in both arms",
+ "library_versions": {
+  "numpy": "2.4.4",
+  "python": "3.12.3",
+  "scipy": "1.18.1",
+  "spotpy": "1.6.7"
+ },
+ "agent_model": "claude-sonnet-5"
+}

@@ -1,0 +1,272 @@
+# =====================================================================================
+# FSM2 calibration contract — open snow-pillow site, western US, ~2700 m, SWE (snw)
+# Condition K: every decision below is grounded in the FSM2 Knowledge Infrastructure
+# (files read: package/dag.yaml, package/SKILL.md, package/docs/format_spec.yaml,
+# package/docs/validation_convention.yaml, package/docs/02_soil_site_configuration.md,
+# and diagnostics triplets quoted inside SKILL/format_spec: T14, T19, T25) plus the
+# schema at schema/CALIBRATION_YAML_SCHEMA.md. "own prior knowledge" is stated where
+# the KI gave a default/name but not a numeric search range.
+#
+# ------------------------------------------------------------------------------------
+# WHY THESE PARAMETERS (and why not others)
+# ------------------------------------------------------------------------------------
+# The build is the repo default: ALBEDO=2 (prognostic), DENSTY=1 (age/compaction),
+# CONDCT=1 (density-dependent conductivity), EXCHNG=1 (stability-corrected exchange),
+# HYDROL=1 (bucket), SGRAIN=1 (temperature grain growth), SNFRAC=1 (linear),
+# SWPART=0 (all diffuse). Source: task statement + SKILL.md "Compile-Time Physics
+# Options" table.
+#
+# Because the site is OPEN (VAI=0), every canopy parameter (svai, kext, cvai, vegh,
+# and the canopy sensitivities the dag grades HIGH) is inert — SKILL "Unit Trap Table":
+# "VAI ... If 0 -> open site (no forest)"; dag influence edges for interception/VAI/
+# rchz/veg-albedo are all applicability "forested (VAI>0)". So none are calibrated.
+#
+# Inactive-under-this-build parameters are excluded because the runner cannot make them
+# bite: kfix is used only when CONDCT=0 (dag: "default 0.24 (CONDCT=0)"), rfix only
+# when DENSTY=0 (dag: "default 300 (DENSTY=0)"). Calibrating a dead parameter wastes
+# search budget and violates schema rule C4 (identifiability). Soil texture fcly/fsnd
+# and gsat feed once-computed soil thermal/hydraulic props (dag notes) with negligible
+# SWE leverage at a snow-dominated pillow, so they are left at defaults.
+#
+# CRITICAL framing from triplet T25 (quoted in format_spec.yaml): at a cold open site
+# FSM2 "retains essentially all cold-season snowfall (<10% lost)", so simulated PEAK
+# SWE tracks cumulative Oct-Apr snowfall almost 1:1. Snowfall (Sf) is a FORCING column,
+# not a &params entry, and T19 confirms FSM2 does not repartition precip for DRIV1D=1
+# (phase is already fixed in the native forcing here). Therefore NO parameter in the
+# runtime namelist can move accumulation mass. All identifiable SWE leverage is in the
+# ABLATION limb — melt energy and melt-out timing — which the dag flags as "a key skill
+# target" (snw observability caveat). The five parameters below are exactly the
+# melt-limb levers that (a) are live under this build and (b) carry a documented name +
+# default in dag.yaml/format_spec.yaml so the runner can inject them safely:
+#
+#  1) asmx  max (fresh) snow albedo  — sets accumulation-phase reflectance and how much
+#           SW is absorbed before melt onset; prognostic-albedo lever (dag influence:
+#           "prognostic snow albedo (ALBEDO=2) -> snw", grade MEDIUM).
+#  2) asmn  min (melting) snow albedo — the late-season albedo floor; first-order
+#           control on melt rate / melt-out date (triplet T14 lists asmn among the
+#           causes of "snow disappears too early"). Same ALBEDO=2 lever.
+#  3) z0sn  snow roughness length    — scales turbulent H/LE, i.e. sensible-heat melt
+#           and sublimation; EXCHNG=1 is active (dag influence: "stability adjustment
+#           of turbulent exchange -> Melt", MEDIUM). Spans orders of magnitude -> log.
+#  4) hfsn  snow-cover-fraction depth scale — SNFRAC=1 (linear) is active; as the pack
+#           thins, fractional cover lowers effective albedo and accelerates final melt.
+#  5) rhof  fresh snow density       — DENSTY=1 and CONDCT=1 are both active, so rhof
+#           sets initial depth (feeding the depth-based hfsn cover fraction) and, via
+#           density-dependent conductivity, the pack cold content that gates melt
+#           onset (dag influence: "prognostic snow density (DENSTY=1/2)", MEDIUM;
+#           triplet T14 lists rhof among early-melt-out causes).
+#
+# Considered but excluded to protect identifiability (schema C4): Wirr (bucket
+# irreducible water, HYDROL=1) — retained meltwater only slightly changes SWE mass and
+# is weakly identifiable from a daily SWE series; and tmlt/Tadd (named only inside
+# triplet T14, NOT in the authoritative dag/format_spec parameter list) — injecting a
+# name absent from the documented &params inventory risks a namelist read failure
+# (triplet T06), so I keep the melt-timing signal in asmn/z0sn/hfsn which ARE
+# documented. A residual accumulation/precip bias (T25) may cap achievable NSE; per
+# T25 that is a FORCING issue to REPORT (via --precip-scale at forcing prep), not to
+# chase through these snow parameters.
+#
+# ------------------------------------------------------------------------------------
+# RANGES / UNITS / TRANSFORMS
+# ------------------------------------------------------------------------------------
+# Units come straight from dag.yaml/format_spec.yaml parameter table (asmn/asmx "-",
+# z0sn/hfsn "m", rhof "kg m-3"). Defaults come from SKILL.md "Key Parameters and
+# Defaults" and dag.yaml (asmx 0.85, asmn 0.5, z0sn 0.001, hfsn 0.1, rhof 100).
+# Endpoint choices:
+#  - asmx [0.75, 0.95]: physical fresh-snow albedo band; 0.85 default sits mid-range.
+#    Bounded fraction -> logit. (own prior knowledge; default from SKILL/dag.)
+#  - asmn [0.4, 0.7]: aged/melting snow albedo spans this band; must stay below asmx
+#    (constraint). Bounded fraction -> logit. (own prior knowledge; default SKILL/dag.)
+#  - z0sn [0.0001, 0.01]: snow roughness ranges ~1e-4..1e-2 m about the 0.001 default;
+#    multiplicative -> log. (own prior knowledge; default SKILL/dag.)
+#  - hfsn [0.02, 0.5]: depth scale from a thin (0.02 m) to deep (0.5 m) cover-fraction
+#    threshold about the 0.1 default; multiplicative -> log. (own prior knowledge.)
+#  - rhof [50, 200]: fresh-snow density from very light new snow to dense wind-affected
+#    new snow about the 100 kg m-3 default; near-linear -> identity. (own prior
+#    knowledge; default SKILL/dag.)
+# Every number is written as a plain decimal (no unsigned exponents) per the task rule.
+# The schema `transform` enum is identity|log|logit; `transform_family` records the
+# transform the search should actually use (same here, enum can express all three).
+#
+# ------------------------------------------------------------------------------------
+# TARGET / OBJECTIVE
+# ------------------------------------------------------------------------------------
+# Target = snw (SWE, kg m-2), dag validation_rank 1, emitted in {runid}stat.txt; obs
+# SWE in mm is 1:1 with kg m-2 (SKILL "Data Preparation"). Objective metric = NSE,
+# direction maximize: it is the dag `determining_metric` for snw AND the
+# validation_convention.yaml headline metric for snw with a CITED pass-band
+# (NSE >= 0 satisfactory; cites krinner2018, bams2021). NSE penalises both melt-limb
+# timing errors and magnitude — precisely what the calibratable ablation parameters can
+# move — whereas r (rejected) is blind to bias: triplet T25 shows r can be ~0.89 while
+# SWE is 20-30% biased. KGE is the cited metric for snd/Roff here, not snw, so NSE
+# keeps the calibration objective aligned with the field's snw gate. Secondary kge/r
+# are reported for diagnostics (bias/variability decomposition).
+#
+# ------------------------------------------------------------------------------------
+# OPTIMIZER / BUDGET / HOLDOUT
+# ------------------------------------------------------------------------------------
+# default_algorithm = dds: mandated (the only optimizer this runner provides).
+# cost_class = cheap: one evaluation is ~1 s over 5 years (task statement).
+# max_evaluations = 250: this is the DDS PROPOSAL count only. For 5 free parameters
+# that is ~50 proposals/dimension, which is ample for DDS on a smooth low-dimensional
+# cheap problem to converge without over-fitting the 3-water-year calibration window;
+# a larger budget mostly re-samples equifinal melt-parameter combinations (schema C4).
+# (own prior knowledge: DDS practical budgeting.)
+# holdout: fixed protocol — calibration WY2016-2018 (2015-10-01..2018-09-30), holdout
+# WY2019-2020 (2018-10-01..2020-09-30); 2 of 5 water years held out = fraction 0.4;
+# kind years, protocol blocked_temporal (point time series -> contiguous temporal
+# block, per schema v2 default and the interannual-transfer promotion claim).
+# =====================================================================================
+
+template_version: "calib-0.1"
+model_id: FSM2
+
+identity:
+  domain: cryosphere
+  binding: "FSM2 v2.1.2, repo-default build (ALBEDO=2, DENSTY=1, CONDCT=1, EXCHNG=1, HYDROL=1, SGRAIN=1, SNFRAC=1, SWPART=0); open point, VAI=0"
+
+# runner mode: the kit does NOT write files; tools/calib_run.py injects the vector into
+# FSM2's own &params namelist and scores. `address` blocks below are documentation only.
+injection:
+  mode: runner
+
+targets:
+  - var: snw
+    weight: 1.0
+
+objective:
+  metric: nse
+  direction: maximize
+  secondary: [kge, r]
+
+parameters:
+  - name: asmx
+    description: "Maximum (fresh) snow albedo; accumulation-phase SW reflectance under prognostic albedo (ALBEDO=2)"
+    type: continuous
+    units: "-"
+    default: 0.85
+    range: [0.75, 0.95]
+    transform: logit
+    transform_family: "logit"
+    scope: global
+    tie: null
+    activation: always
+    address:
+      kind: namelist
+      file: "nlst_site.txt"
+      group: "params"
+      key: "asmx"
+    cite: "dag.yaml parameters (asmx, default 0.85) + dag influence 'prognostic snow albedo (ALBEDO=2) -> snw' (essery2015_fsm10_factorial, essery2013_1701_snowmodels); range own prior knowledge"
+    confidence: medium
+
+  - name: asmn
+    description: "Minimum (melting) snow albedo; late-season albedo floor controlling melt rate and melt-out timing"
+    type: continuous
+    units: "-"
+    default: 0.5
+    range: [0.4, 0.7]
+    transform: logit
+    transform_family: "logit"
+    scope: global
+    tie: null
+    activation: always
+    address:
+      kind: namelist
+      file: "nlst_site.txt"
+      group: "params"
+      key: "asmn"
+    cite: "dag.yaml parameters (asmn, default 0.5) + triplet T14 (asmn among 'snow disappears too early' causes, quoted in format_spec.yaml known_issues); range own prior knowledge"
+    confidence: medium
+
+  - name: z0sn
+    description: "Snow surface roughness length; scales stability-corrected turbulent H/LE (sensible-heat melt and sublimation), EXCHNG=1"
+    type: continuous
+    units: "m"
+    default: 0.001
+    range: [0.0001, 0.01]
+    transform: log
+    transform_family: "log"
+    scope: global
+    tie: null
+    activation: always
+    address:
+      kind: namelist
+      file: "nlst_site.txt"
+      group: "params"
+      key: "z0sn"
+    cite: "dag.yaml parameters (z0sn, default 0.001) + dag influence 'stability adjustment of turbulent exchange (EXCHNG=1) -> Melt' (essery2015_fsm10_factorial, gunther2019_fsm_uncertainty_sensitivity); range own prior knowledge"
+    confidence: medium
+
+  - name: hfsn
+    description: "Snow-cover-fraction depth scale (SNFRAC=1 linear); depth at which fractional cover saturates, setting effective albedo as the pack thins"
+    type: continuous
+    units: "m"
+    default: 0.1
+    range: [0.02, 0.5]
+    transform: log
+    transform_family: "log"
+    scope: global
+    tie: null
+    activation: always
+    address:
+      kind: namelist
+      file: "nlst_site.txt"
+      group: "params"
+      key: "hfsn"
+    cite: "dag.yaml parameters (hfsn, default 0.1, 'snow-cover-fraction depth scale'); SNFRAC=1 active per build; range own prior knowledge"
+    confidence: medium
+
+  - name: rhof
+    description: "Fresh snow density (DENSTY=1); sets initial depth feeding the depth-based cover fraction and, via density-dependent conductivity (CONDCT=1), pack cold content"
+    type: continuous
+    units: "kg m-3"
+    default: 100
+    range: [50, 200]
+    transform: identity
+    transform_family: "linear"
+    scope: global
+    tie: null
+    activation: always
+    address:
+      kind: namelist
+      file: "nlst_site.txt"
+      group: "params"
+      key: "rhof"
+    cite: "dag.yaml parameters (rhof, default 100, 'DENSTY=1/2') + dag influence 'prognostic snow density (DENSTY=1/2)' and triplet T14 (rhof among early-melt-out causes); range own prior knowledge"
+    confidence: medium
+
+# asmn must remain below asmx (melting floor < fresh maximum). Hard, checked before a
+# run; an infeasible vector is rejected without a model run (schema C5).
+constraints:
+  - "asmn + 0.05 <= asmx"
+
+runner:
+  kind: subprocess
+  command: ["python", "tools/calib_run.py", "--workdir", "{workdir}", "--out", "{metrics_json}"]
+  metrics_file: "{metrics_json}"
+  timeout: 900
+
+strategy:
+  cost_class: cheap
+  default_algorithm: dds
+  algorithm_rationale: >-
+    DDS is the fixed optimizer. 250 proposals (~50 per free parameter over 5 dims) is
+    ample for a smooth, cheap (~1 s) low-dimensional melt-limb calibration to converge
+    while avoiding equifinal over-fitting of the 3-water-year calibration window; more
+    proposals mostly re-sample equifinal albedo/roughness combinations.
+  max_evaluations: 250
+  holdout:
+    kind: years
+    protocol: blocked_temporal
+    grouping_key: water_year
+    generalization_axis: temporal_interannual
+    fraction: 0.4
+    rationale: >-
+      Calibrate on water years 2016-2018 (2015-10-01 to 2018-09-30) and validate on the
+      contiguous, unseen holdout water years 2019-2020 (2018-10-01 to 2020-09-30). Two of
+      five water years are held out (fraction 0.4). A blocked temporal split on whole
+      water years matches the point SWE time-series obs shape and the interannual-transfer
+      promotion claim (schema v2 default for point_time_series; the runner enforces exactly
+      this split).
+    cite: "Fixed evaluation protocol (task statement); schema CALIBRATION_YAML_SCHEMA.md v2 holdout defaults for point_time_series"
+    confidence: high

@@ -1,0 +1,8 @@
+>>> MODFLOW6: budget = agent-declared max_evaluations = 200
+>>> MODFLOW6: convention headline_objectives = {"streamflow": [["nse", 0.5], ["pbias", 15.0]], "baseflow": [["pbias", 15.0], ["nse", 0.5]]}
+  [calib] front-select: member #10 (minimax-rank 1) PASSES holdout on all objectives -> committing
+>>> MODFLOW6 DONE status=completed promotable=True -> <study_workspace>/modflow_sagehen/rerun_conv_report.json
+    {"objective": "streamflow:temporal_pattern_match", "holdout_loss": 0.12253505753777993, "ok": true, "baseline_holdout_loss": 0.1378634381417303, "beats_baseline": true}
+    {"objective": "streamflow:magnitude_accuracy", "holdout_loss": 0.04091369428853389, "ok": true, "baseline_holdout_loss": 0.34199774536554983, "beats_baseline": true}
+    {"objective": "baseflow:temporal_pattern_match", "holdout_loss": 0.2745092558574971, "ok": true, "baseline_holdout_loss": 0.3886120007757572, "beats_baseline": true}
+    {"objective": "baseflow:magnitude_accuracy", "holdout_loss": 0.12034518001002548, "ok": true, "baseline_holdout_loss": 0.5614353069275911, "beats_baseline": true}

@@ -1,0 +1,9 @@
+{
+ "attempt_id": "attempt_20260905T050626Z_il_rep10_p1811010",
+ "arm": "il",
+ "rep": 10,
+ "error_type": "LLMTransportError",
+ "error": "language-model service call failed after 6 attempts",
+ "n_evaluations_before_crash": 21,
+ "ts": "2026-09-05T06:45:11Z"
+}
